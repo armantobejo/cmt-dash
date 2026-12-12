@@ -49,6 +49,21 @@ def _new_salt() -> str:
     return secrets.token_hex(16)
 
 
+# SC-001: guessable passwords per username, ported from Laravel
+# CmtAuth::weakPasswordsFor. The purge scan also tries username==password.
+WEAK_PASSWORDS: dict[str, tuple[str, ...]] = {
+    "admin": ("admin", "password", "123456", "root", "admin123"),
+    "superadmin": ("superadmin", "password", "123456", "root", "admin123"),
+    "root": ("root", "password", "123456", "toor"),
+}
+
+
+def weak_passwords_for(username: str) -> tuple[str, ...]:
+    """Candidate weak passwords for a username: the username itself, then known defaults."""
+    u = username.strip().lower()
+    return tuple(dict.fromkeys((u, *WEAK_PASSWORDS.get(u, ()))))
+
+
 class UserStore:
     """SQLite-backed user store. Users and sessions persist across restarts."""
 
@@ -268,6 +283,40 @@ class UserStore:
         finally:
             conn.close()
         return None
+
+    def find_weak_credentials(self, delete: bool = False) -> list[dict]:
+        """SC-001 purge: users whose stored hash matches a known weak password.
+
+        Report-only by default; delete=True also drops the accounts and their
+        sessions. Ported from `php artisan cmt:auth:purge-weak-credentials`.
+        """
+        conn = get_auth_db()
+        try:
+            found = []
+            for row in conn.execute(
+                "SELECT id, username, role, pw_hash, salt FROM users ORDER BY id"
+            ).fetchall():
+                for pw in weak_passwords_for(row["username"]):
+                    if _hash(pw, row["salt"]) == row["pw_hash"]:
+                        found.append(
+                            {"id": row["id"], "username": row["username"],
+                             "role": row["role"], "weak_password": pw}
+                        )
+                        break
+            if delete and found:
+                ids = [(f["id"],) for f in found]
+                conn.executemany("DELETE FROM sessions WHERE user_id=?", ids)
+                conn.executemany("DELETE FROM users WHERE id=?", ids)
+                conn.commit()
+                logger.warning(
+                    "weak_credentials_purged",
+                    extra={"event": "weak_credentials_purged",
+                           "count": len(found),
+                           "usernames": [f["username"] for f in found]},
+                )
+            return found
+        finally:
+            conn.close()
 
 
 STORE = UserStore()

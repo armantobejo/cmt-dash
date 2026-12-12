@@ -1033,7 +1033,7 @@ def get_accounts(page: int = 1, per_page: int = 50, search: str = "",
 
     rows = query(
         f"SELECT a.KD_ACCOUNT, a.NM_ACCOUNT, a.SLD_NORMAL, a.TYPE, "
-        f"a.\"GROUP\", a.ACTIVE "
+        f"a.\"GROUP\", a.ENTRY, a.ACTIVE, a.NOACTIVE "
         f"FROM ACCOUNT a {where} {order} LIMIT ? OFFSET ?",
         params + [per_page, (page - 1) * per_page],
     )
@@ -1491,7 +1491,7 @@ def get_agents(page=1, per_page=50, search="", sort="name", sort_dir="asc"):
     pages=max(1,(total+per_page-1)//per_page)
     page=min(page,pages)
     order=f"ORDER BY {_AGENTS_SORT_COLUMNS.get(sort,'a.CODE')} {'ASC' if sort_dir=='asc' else 'DESC'}"
-    rows=query(f"SELECT a.CODE, a.NAME, a.AGENT, a.AGENTINV, a.RATE, a.KD_ACCOUNT, a.ACCT_CR, a.TELP, a.FAX, a.PIC FROM AGENT a {where} {order} LIMIT ? OFFSET ?", params+[per_page,(page-1)*per_page])
+    rows=query(f"SELECT a.CODE, a.NAME, a.AGENT, a.AGENTINV, a.RATE, a.KD_ACCOUNT, a.ACCT_CR, a.TELP, a.FAX, a.PIC, a.ADDRESS1, a.ADDRESS2, a.ADDRESS3 FROM AGENT a {where} {order} LIMIT ? OFFSET ?", params+[per_page,(page-1)*per_page])
     return {"rows":rows,"total":total,"page":page,"per_page":per_page,"pages":pages}
 
 _SHIPPERS_SORT_COLUMNS = {"code": "s.KD_SHIPPER", "name": "s.NAME", "bu": "s.KD_BU", "type": "s.KD_JNSCUST"}
@@ -1509,7 +1509,9 @@ def get_shippers(page=1, per_page=50, search="", sort="name", sort_dir="asc"):
     pages=max(1,(total+per_page-1)//per_page)
     page=min(page,pages)
     order=f"ORDER BY {_SHIPPERS_SORT_COLUMNS.get(sort,'s.KD_SHIPPER')} {'ASC' if sort_dir=='asc' else 'DESC'}"
-    rows=query(f"SELECT s.KD_SHIPPER, s.NAME, s.KD_BU, s.TELP, s.FAX, s.KD_JNSCUST, s.TERM, s.KD_ACCOUNT, s.NPWP FROM SHIPPER s {where} {order} LIMIT ? OFFSET ?", params+[per_page,(page-1)*per_page])
+    rows=query(f"SELECT s.KD_SHIPPER, s.NAME, s.KD_BU, s.TELP, s.FAX, s.KD_JNSCUST, s.TERM, s.KD_ACCOUNT, s.NPWP, "
+                   f"s.ADDRESS1, s.ADDRESS2, s.ADDRESS3, s.NPWP_ALAMA, s.NPWP_ALAM2, s.NPWP_DATE, s.NO_SIUP, s.TGL_SIUP "
+                   f"FROM SHIPPER s {where} {order} LIMIT ? OFFSET ?", params+[per_page,(page-1)*per_page])
     return {"rows":rows,"total":total,"page":page,"per_page":per_page,"pages":pages}
 
 RATE_BY_DESTINATION_SORT_FIELDS = {"code", "city", "quota", "date"}

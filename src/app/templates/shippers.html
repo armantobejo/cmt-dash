@@ -7,7 +7,7 @@
   {% from 'macros.html' import filter_bar, paginator %}
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
       <span>{{ _t('Shippers') }}</span>
-      {{ filter_bar(action='/shippers', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir) }}
+      {{ filter_bar(action='/shippers', search_value=search, search_placeholder=_t('Search shipper code, name, or BU'), sort=sort, sort_dir=sort_dir) }}
   </div>
   <div class="table-responsive">
     <table class="table table-hover mb-0">
@@ -21,17 +21,41 @@
           </a>
         </th>
         {% endmacro %}
-        {{ sort_header('code', _t('Code')) }}
+        {{ sort_header('code', _t('Shipper Code')) }}
         {{ sort_header('name', _t('Name')) }}
-        <th>{{ _t('Tel') }}</th>
-        <th>{{ _t('Account') }}</th>
+        {{ sort_header('bu', _t('BU')) }}
+        {{ sort_header('type', _t('Customer Type')) }}
+        <th>{{ _t('Payment Term') }}</th>
+        <th>{{ _t('Address') }}</th>
+        <th>{{ _t('Phone') }}</th>
+        <th>{{ _t('Fax') }}</th>
         <th>{{ _t('NPWP') }}</th>
+        <th>{{ _t('NPWP Address') }}</th>
+        <th>{{ _t('NPWP Date') }}</th>
+        <th>{{ _t('SIUP No') }}</th>
+        <th>{{ _t('SIUP Date') }}</th>
+        <th>{{ _t('Account Code') }}</th>
       </tr></thead>
       <tbody>
         {% for r in shippers.rows %}
-        <tr><td class="font-monospace">{{ r.KD_SHIPPER }}</td><td>{{ r.NAME or '-' }}</td><td>{{ r.TELP or '-' }}</td><td>{{ r.KD_ACCOUNT or '-' }}</td><td>{{ r.NPWP or '-' }}</td></tr>
+        <tr>
+          <td class="font-monospace">{{ r.KD_SHIPPER or '-' }}</td>
+          <td>{{ r.NAME or '-' }}</td>
+          <td>{{ r.KD_BU or '-' }}</td>
+          <td>{{ r.KD_JNSCUST or '-' }}</td>
+          <td>{{ r.TERM or '-' }}</td>
+          <td>{{ [r.ADDRESS1, r.ADDRESS2, r.ADDRESS3]|select|join(', ') or '-' }}</td>
+          <td>{{ r.TELP or '-' }}</td>
+          <td>{{ r.FAX or '-' }}</td>
+          <td>{{ r.NPWP or '-' }}</td>
+          <td>{{ [r.NPWP_ALAMA, r.NPWP_ALAM2]|select|join(', ') or '-' }}</td>
+          <td>{{ r.NPWP_DATE or '-' }}</td>
+          <td>{{ r.NO_SIUP or '-' }}</td>
+          <td>{{ r.TGL_SIUP or '-' }}</td>
+          <td>{{ r.KD_ACCOUNT or '-' }}</td>
+        </tr>
         {% endfor %}
-        {% if not shippers.rows %}<tr><td colspan="5" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
+        {% if not shippers.rows %}<tr><td colspan="14" class="text-center text-body-secondary py-4">{{ _t('No shippers found.') }}</td></tr>{% endif %}
       </tbody>
     </table>
   </div>

@@ -95,9 +95,14 @@ def _base_tables(conn):
     _table(conn, "NA", _NA_COLS, set(_NA_TYPES))
     _table(conn, "CARGO", _CARGO_COLS)
     _table(conn, "VESSEL", ["KD_VESSEL", "NM_VESSEL"])
-    _table(conn, "CONSIGNEE", ["KD_CONSIG", "NAME"])
-    _table(conn, "SHIPPER", ["KD_SHIPPER", "NAME"])
-    _table(conn, "AGENT", ["AGENT", "CODE", "NAME"])
+    # Column sets mirror production (tests/parity/fixtures/real_schema.json):
+    # the F-28 listings render every field the DBF sync produces.
+    _table(conn, "CONSIGNEE", ["KD_CONSIG", "NAME", "ADDRESS1", "ADDRESS2", "ADDRESS3", "TELP", "FAX"])
+    _table(conn, "SHIPPER", ["KD_SHIPPER", "NAME", "KD_BU", "ADDRESS1", "ADDRESS2", "ADDRESS3",
+                             "TELP", "FAX", "KD_JNSCUST", "TERM", "KD_ACCOUNT", "NPWP_ALAMA",
+                             "NPWP_ALAM2", "NPWP", "NPWP_DATE", "NO_SIUP", "TGL_SIUP", "NOTE"])
+    _table(conn, "AGENT", ["AGENT", "CODE", "NAME", "AGENTINV", "RATE", "ADDRESS1", "ADDRESS2",
+                          "ADDRESS3", "TELP", "FAX", "PIC", "KD_ACCOUNT", "ACCT_CR"])
     _table(conn, "OPRCOST", ["UOPRCOST", "REFSHITMEN", "NOMOR", "TANGGAL", "EXRATE", "GRAND_USD", "GRAND_RP"], _REAL_COLS["OPRCOST"])
     _table(conn, "OPRCOST_R", ["UOPRCOST", "JENISCOST", "DESCRIPTIO", "CURRENCY", "QTY", "TSRATE", "JUMLAH", "INVOICE_NO", "INV_TGL", "KETERANGAN"], _REAL_COLS["OPRCOST_R"])
     _table(conn, "INVOICE",
@@ -114,7 +119,8 @@ def _base_tables(conn):
             "TOTAL", "TOTAL_IDR", "BAYAR", "DIRPKAN", "BAYAR_IDR", "DIUSDKAN", "LUNAS", "ACCT_DRCR"],
            _REAL_COLS["DRCRFULL"])
     _table(conn, "DRCRFULL_R", ["UNIK", "JENISCOST", "DESCRIPTIO", "CURRENCY", "QTY", "UNITPRICE", "JUMLAH"], _REAL_COLS["DRCRFULL_R"])
-    _table(conn, "ACCOUNT", ["KD_ACCOUNT", "NM_ACCOUNT", "SLD_NORMAL", "TYPE", "GROUP", "ACTIVE"])
+    _table(conn, "ACCOUNT", ["KD_ACCOUNT", "NM_ACCOUNT", "SLD_NORMAL", "TYPE", "GROUP",
+                            "ENTRY", "ACTIVE", "NOACTIVE", "BARU"])
     _table(conn, "JE", ["UJE", "TANGGAL", "REF_NO", "KETERANGAN", "MODUL", "TOT_DR", "TOT_CR"], _REAL_COLS["JE"])
     _table(conn, "JE_D", ["UJE", "KD_ACCOUNT", "URAIAN", "JUMLAH", "DK", "CURRENCY", "EXRATE", "MODUL"], _REAL_COLS["JE_D"])
 
@@ -223,7 +229,8 @@ def _seed_business(conn, d):
 
 def _seed_gl_only(conn, d):
     """CME.db: GL tables only — exercises the switcher with sparse data."""
-    _table(conn, "ACCOUNT", ["KD_ACCOUNT", "NM_ACCOUNT", "SLD_NORMAL", "TYPE", "GROUP", "ACTIVE"])
+    _table(conn, "ACCOUNT", ["KD_ACCOUNT", "NM_ACCOUNT", "SLD_NORMAL", "TYPE", "GROUP",
+                            "ENTRY", "ACTIVE", "NOACTIVE", "BARU"])
     _table(conn, "JE", ["UJE", "TANGGAL", "REF_NO", "KETERANGAN", "MODUL", "TOT_DR", "TOT_CR"], _REAL_COLS["JE"])
     _table(conn, "JE_D", ["UJE", "KD_ACCOUNT", "URAIAN", "JUMLAH", "DK", "CURRENCY", "EXRATE"], _REAL_COLS["JE_D"])
     _insert(conn, "ACCOUNT", ["KD_ACCOUNT", "NM_ACCOUNT", "SLD_NORMAL", "TYPE", "GROUP", "ACTIVE"],

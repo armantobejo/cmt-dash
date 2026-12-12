@@ -147,7 +147,7 @@ class TestAgentsListingPage:
     def test_search_no_results(self, seeded_agents):
         seeded_agents.cookies.set("cmt_lang", "en")
         r = seeded_agents.get("/agents", params={"q": "ZZZZZZ"})
-        assert "No data" in r.text
+        assert "No agents found." in r.text
         assert "Alpha Agen" not in r.text
         assert "Beta Agen" not in r.text
 
@@ -211,7 +211,7 @@ class TestAgentsListingPage:
         logged_in.cookies.set("cmt_lang", "en")
         r = logged_in.get("/agents")
         assert r.status_code == 200
-        assert "No data" in r.text
+        assert "No agents found." in r.text
 
     def test_db_error_returns_500(self, logged_in, monkeypatch):
         import app.queries as q
