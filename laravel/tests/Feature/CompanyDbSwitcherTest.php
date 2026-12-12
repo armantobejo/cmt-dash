@@ -153,13 +153,16 @@ class CompanyDbSwitcherTest extends TestCase
         $this->makeCompanyDb('CME', 'other');
 
         // Security (CWE-601): destination must never come from Referer/Host.
+        // GAPS.md #3: an anonymous POST cannot leave the default tenant, so
+        // the cookie carries CMT even though the form asked for CME (the
+        // cross-tenant switch is the 403 case in TenantIsolationTest).
         $response = $this->withHeaders(['referer' => 'https://evil.example/phish'])
             ->post('/set-db', ['db_name' => 'CME']);
         $response->assertStatus(303);
         $response->assertRedirect('http://localhost');
         $cookie = $response->getCookie('cmt_db', false);  // false = don't decrypt
         $this->assertNotNull($cookie, 'cmt_db cookie must be set');
-        $this->assertSame('CME', $cookie->getValue());
+        $this->assertSame('CMT', $cookie->getValue(), 'anonymous switch must not escalate the tenant');
     }
 
     public function test_set_db_unknown_name_falls_back_in_cookie(): void

@@ -32,18 +32,51 @@ class CompanyDbManager
     ) {
     }
 
-    /** Resolve the active DB from a cookie value; returns the chosen name. */
-    public function resolve(?string $cookieValue): string
+    /**
+     * Resolve the active DB from a cookie value + the requesting user;
+     * returns the chosen name.
+     *
+     * Tenant isolation (GAPS.md #3): a name the user is not entitled to
+     * NEVER becomes active — it falls back to the default DB, so no query
+     * in this request can reach a foreign company file. $user === null
+     * means a non-HTTP caller (commands, parity capture, tests).
+     */
+    public function resolve(?string $cookieValue, ?CmtUser $user = null): string
     {
         $candidate = is_string($cookieValue) && $cookieValue !== '' ? $cookieValue : $this->default;
 
-        if (! $this->isValidName($candidate)) {
+        if (! $this->isValidName($candidate) || ! $this->isAuthorized($candidate, $user)) {
             $candidate = $this->default;
         }
 
         $this->active = $candidate;
 
         return $candidate;
+    }
+
+    /**
+     * Entitlement rule for one company DB (the tenant). Single source of
+     * truth for both the request pipeline (CmtTenantIsolation) and the
+     * /set-db switcher:
+     *   - the default DB is always allowed (it is the fallback target)
+     *   - no HTTP user (commands, capture, tests) -> unrestricted
+     *   - anonymous -> default only
+     *   - authenticated with a company binding (customer role) -> only the
+     *     tenant matching that binding
+     *   - any other authenticated user -> all companies (Python parity,
+     *     docs/decisions: one login grants all companies)
+     */
+    public function isAuthorized(string $name, ?CmtUser $user): bool
+    {
+        if ($user === null || $name === $this->default) {
+            return true;
+        }
+        if (! $user->authenticated) {
+            return false;
+        }
+
+        return $user->customerCompany === ''
+            || strcasecmp($name, $user->customerCompany) === 0;
     }
 
     /** Active DB name; falls back to the default outside HTTP (commands). */
