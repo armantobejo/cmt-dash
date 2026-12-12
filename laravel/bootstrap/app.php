@@ -3,6 +3,7 @@
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\CmtRole;
 use App\Http\Middleware\CmtSession;
+use App\Http\Middleware\CmtTenantIsolation;
 use App\Http\Middleware\ResolveCompanyDb;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             ResolveCompanyDb::class,
             CmtSession::class,
+            CmtTenantIsolation::class,
             AddSecurityHeaders::class,
         ]);
 

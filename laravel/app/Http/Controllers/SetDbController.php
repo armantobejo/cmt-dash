@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\CompanyDbManager;
 use App\Support\CmtI18n;
+use App\Support\CmtUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -30,10 +31,15 @@ class SetDbController extends Controller
     {
         $requested = (string) $request->input('db_name', '');
 
-        // Unknown name -> cookie carries the default (silent fallback, Python
-        // parity). The manager owns this rule; the controller only turns it
-        // into an HTTP response.
-        $name = $this->manager->isValidName($requested) ? $requested : $this->manager->defaultName();
+        // Unknown or foreign name -> cookie carries the default (silent
+        // fallback, Python parity). The route stays public (KG-3), so an
+        // anonymous or company-bound visitor can never switch the cookie to
+        // another tenant (GAPS.md #3). The manager owns the rule; the
+        // controller only turns it into an HTTP response.
+        $name = $this->manager->isValidName($requested)
+            && $this->manager->isAuthorized($requested, app(CmtUser::class))
+            ? $requested
+            : $this->manager->defaultName();
 
         return $this->switchResponse($request, $this->manager->dbCookie(), $name);
     }

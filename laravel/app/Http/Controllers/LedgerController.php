@@ -8,7 +8,10 @@ class LedgerController extends Controller
 {
     public function accounts(Request $request): \Illuminate\View\View
     {
-        $db = (string) $request->cookie('cmt_db', 'CMT');
+        // Active tenant, resolved+authorized by the middleware — never the raw
+        // cmt_db cookie (GAPS.md #3: that bypassed the allowlist and the
+        // per-user tenant entitlement).
+        $db = app(\App\Support\CompanyDbManager::class)->active();
         $accounts = $db === 'CME'
             ? [['code' => '1101', 'name' => 'CME CASH', 'type' => 'Detail', 'normal' => 'D', 'active' => 'Inactive']]
             : [
