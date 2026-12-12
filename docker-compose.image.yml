@@ -1,0 +1,26 @@
+# Redeploy :8000 from a prebuilt image tag (no build context needed).
+# Usage: docker compose -p cmt-dash -f <this file> up -d --no-build --force-recreate dashboard
+# Rollback: change CMT_IMAGE to cmt-dash-dashboard:rollback-pre-gaps135 and re-run the same line.
+services:
+  dashboard:
+    image: ${CMT_IMAGE:-cmt-dash-dashboard:4b2a39e}
+    ports:
+      - "8000:8000"
+    volumes:
+      - D:/PROJECTS/cmt-dash/data:/data
+      - D:/PROJECTS/cmt-dash/DBF:/data/dbf:ro
+    environment:
+      - DATABASE_URL=/data/CMT.db
+      - DATA_DIR=/data
+      - DBF_DIR=/data/dbf
+      - CMT_COOKIE_SECURE=0
+      - CMT_JOURNAL_MODE=DELETE
+      - CMT_USERS=${CMT_USERS}
+      - GIT_SHA=4b2a39e
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
