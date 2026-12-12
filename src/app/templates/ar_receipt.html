@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="m-0">{{ _t('A/R Receipts') }}</h4>
+    <small class="text-body-secondary">{{ _t('Customer receipts by period') }}</small>
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form id="filters" class="row g-2">
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Company') }}</label><select name="company" class="form-select form-select-sm">{% for c in companies %}<option value="{{ c }}" {% if c == company %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('From') }}</label><input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('To') }}</label><input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Customer') }}</label><input type="text" name="customer" class="form-control form-control-sm" value="{{ customer or '' }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Agent') }}</label><input type="text" name="agent" class="form-control form-control-sm" value="{{ agent or '' }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Invoice No.') }}</label><input type="text" name="invoice_no" class="form-control form-control-sm" value="{{ invoice_no or '' }}"></div>
+    <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
+  </form></div></div>
+<div id="state" class="text-body-secondary small mb-2"></div>
+<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="ar-table">
+<thead><tr>
+  <th>{{ _t('Date') }}</th><th>{{ _t('Type') }}</th><th>{{ _t('Customer') }}</th><th>{{ _t('Vendor') }}</th><th>{{ _t('Agent') }}</th>
+  <th>{{ _t('Invoice No.') }}</th><th>{{ _t('Reference') }}</th><th class="text-end">{{ _t('Amount') }}</th><th>{{ _t('Currency') }}</th><th class="text-end">{{ _t('Status') }}</th>
+</tr></thead>
+<tbody id="rows"><tr><td colspan="10" class="text-center text-body-secondary">{{ _t('Loading…') }}</td></tr></tbody></table></div>
+<script>
+const form=document.getElementById('filters');const state=document.getElementById('state');const rowsEl=document.getElementById('rows');
+let page=1,page_size=50,sort='date',sort_dir='desc';
+async function load(){
+  state.textContent='{{ _t("Loading…") }}';
+  rowsEl.innerHTML='<tr><td colspan="10" class="text-center text-body-secondary">{{ _t("Loading…") }}</td></tr>';
+  const params=new URLSearchParams({company:form.company.value,date_from:form.date_from.value,date_to:form.date_to.value,customer:form.customer.value||'',agent:form.agent.value||'',invoice_no:form.invoice_no.value||'',payment_method:'',status:'all',page:page,page_size:page_size,sort:sort,sort_dir:sort_dir});
+  try{
+    const r=await fetch('/api/reports/ar-receipt?'+params.toString(),{credentials:'same-origin'});
+    if(!r.ok){let d='HTTP '+r.status;try{const j=await r.json();if(j.detail)d=typeof j.detail==='string'?j.detail:(j.detail.error||d);}catch(_){}throw new Error(d);}
+    render(await r.json());
+  }catch(e){state.textContent='{{ _t("Error") }}: '+e.message;rowsEl.innerHTML='<tr><td colspan="10" class="text-center text-danger">{{ _t("Failed to load") }}</td></tr>';}
+}
+function render(data){
+  const items=data.items||[];
+  if(!items.length){rowsEl.innerHTML='<tr><td colspan="10" class="text-center text-body-secondary">{{ _t("No data") }}</td></tr>';state.textContent='{{ _t("No data") }}';return;}
+  rowsEl.innerHTML=items.map(r=>
+    '<tr><td>'+esc(r.date||'-')+'</td><td>'+esc(r.row_type||'-')+'</td><td>'+esc(r.customer||'-')+'</td><td>'+esc(r.vendor||'-')+'</td><td>'+esc(r.agent||'-')+'</td>'+
+    '<td>'+esc(r.invoice_no||'-')+'</td><td>'+esc(r.reference_no||'-')+'</td><td class="text-end">'+money(r.amount||0)+'</td><td>'+esc(r.currency||'USD')+'</td><td class="text-end">'+esc(r.status||'open')+'</td></tr>'
+  ).join('');
+  state.textContent=data.page+' / '+Math.ceil(data.total/data.page_size)+' · '+data.total+' {{ _t("rows") }}';
+}
+function money(n){return (n==null?0:n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
+form.addEventListener('submit',(e)=>{e.preventDefault();page=1;load();});
+load();
+</script>
+{% endblock %}

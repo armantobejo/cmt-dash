@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="m-0">{{ _t('Gross Profit') }}</h4>
+    <small class="text-body-secondary">{{ _t('Invoice vs OPRCOST gross profit by shipment') }}</small>
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form id="filters" class="row g-2">
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Company') }}</label><input type="text" name="company" class="form-control form-control-sm" value="{{ company }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('From') }}</label><input type="date" name="start" class="form-control form-control-sm" value="{{ start }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('To') }}</label><input type="date" name="end" class="form-control form-control-sm" value="{{ end }}"></div>
+    <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
+  </form></div></div>
+<div id="state" class="text-body-secondary small mb-2"></div>
+<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="gp-table">
+<thead><tr>
+  <th>{{ _t('Ref Shipment') }}</th>
+  <th>{{ _t('Doc Date') }}</th>
+  <th class="text-end">{{ _t('Inv USD') }}</th>
+  <th class="text-end">{{ _t('Inv RP') }}</th>
+  <th class="text-end">{{ _t('Cost USD') }}</th>
+  <th class="text-end">{{ _t('Cost RP') }}</th>
+  <th class="text-end">{{ _t('GP USD') }}</th>
+  <th class="text-end">{{ _t('GP RP') }}</th>
+</tr></thead>
+<tbody id="rows"><tr><td colspan="8" class="text-center text-body-secondary">{{ _t('Loading…') }}</td></tr></tbody></table></div>
+<div class="card mb-3"><div class="card-body">
+  <table class="table table-sm table-borderless mb-0">
+    <tbody>
+      <tr><td class="fw-semibold text-end">{{ _t('Totals') }}</td>
+        <td class="text-end" id="t_inv_usd">0</td><td class="text-end" id="t_inv_rp">0</td>
+        <td class="text-end" id="t_cost_usd">0</td><td class="text-end" id="t_cost_rp">0</td>
+        <td class="text-end" id="t_gp_usd">0</td><td class="text-end" id="t_gp_rp">0</td></tr>
+    </tbody>
+  </table>
+</div></div>
+<script>
+const form=document.getElementById('filters');const state=document.getElementById('state');const rowsEl=document.getElementById('rows');
+let query={company:form.company.value,start:form.start.value,end:form.end.value};
+async function load(){
+  state.textContent='{{ _t("Loading…") }}';
+  rowsEl.innerHTML='<tr><td colspan="8" class="text-center text-body-secondary">{{ _t("Loading…") }}</td></tr>';
+  const params=new URLSearchParams(query);
+  try{
+    const r=await fetch('/api/reports/gross-profit?'+params.toString(),{credentials:'same-origin'});
+    if(!r.ok){let d='HTTP '+r.status;try{const j=await r.json();if(j.detail)d=typeof j.detail==='string'?j.detail:(j.detail.error||d);}catch(_){}throw new Error(d);}
+    render(await r.json());
+  }catch(e){state.textContent='{{ _t("Error") }}: '+e.message;rowsEl.innerHTML='<tr><td colspan="8" class="text-center text-danger">{{ _t("Failed to load") }}</td></tr>';}
+}
+function render(data){
+  const items=data.rows||[];
+  const t=data.totals||{};
+  if(!items.length){rowsEl.innerHTML='<tr><td colspan="8" class="text-center text-body-secondary">{{ _t("No data") }}</td></tr>';state.textContent='{{ _t("No data") }}';return;}
+  rowsEl.innerHTML=items.map(r=>
+    '<tr><td>'+esc(r.ref||'-')+'</td><td>'+esc(r.doc_date||'-')+'</td>'+
+    '<td class="text-end">'+esc(r.inv_usd||0)+'</td><td class="text-end">'+esc(r.inv_rp||0)+'</td>'+
+    '<td class="text-end">'+esc(r.cost_usd||0)+'</td><td class="text-end">'+esc(r.cost_rp||0)+'</td>'+
+    '<td class="text-end">'+esc(r.gp_usd||0)+'</td><td class="text-end">'+esc(r.gp_rp||0)+'</td></tr>'
+  ).join('');
+  document.getElementById('t_inv_usd').textContent=(t.inv_usd||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  document.getElementById('t_inv_rp').textContent=(t.inv_rp||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  document.getElementById('t_cost_usd').textContent=(t.cost_usd||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  document.getElementById('t_cost_rp').textContent=(t.cost_rp||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  document.getElementById('t_gp_usd').textContent=(t.gp_usd||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  document.getElementById('t_gp_rp').textContent=(t.gp_rp||0).toLocaleString(undefined,{minimumFractionDigits:2});
+  state.textContent=items.length+' {{ _t("rows") }}';
+}
+function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
+form.addEventListener('submit',(e)=>{e.preventDefault();query.company=form.company.value;query.start=form.start.value;query.end=form.end.value;load();});
+load();
+</script>
+{% endblock %}

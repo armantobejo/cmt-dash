@@ -278,15 +278,19 @@ from .i18n import t as _t, lang_from_request  # noqa: E402
 
 
 def _login_ctx(lang: str, error: str | None = None) -> dict:
-    return {"user": User(), "error": error, "_t": (lambda k: _t(lang, k)), "_lang": lang}
+    return {"user": User(), "error": error, "_t": (lambda k: _t(lang, k)), "_lang": lang, "asset_ver": ASSET_VER}
 
 STATIC_DIR = Path(__file__).parent / "static"
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Cache-buster for the app's own JS/CSS: bump the asset URL whenever the file
 # changes so browsers never keep serving a stale cached copy after a deploy.
-_ASSET_FILES = (STATIC_DIR / "layout.js", STATIC_DIR / "theme.css")
+_ASSET_FILES = (
+    STATIC_DIR / "layout.js",
+    STATIC_DIR / "theme.css",
+    STATIC_DIR / "coreui/css/coreui.min.css",
+    STATIC_DIR / "coreui/js/coreui.bundle.min.js",
+)
 ASSET_VER = "".join(
     f"-{f.stat().st_mtime_ns & 0xFFFFFF:x}" for f in _ASSET_FILES if f.exists()
 )
@@ -492,6 +496,12 @@ def shipment_detail(
     detail = q.get_shipment_detail(ref)
     if not detail:
         return RedirectResponse(url="/shipments", status_code=303)
+    # Customer-role users may only view shipments linked to their company
+    # (KG-1 fixed 2026-11-25; mirrors invoice_detail below).
+    if user.customer_company:
+        customer = (detail["header"]["CUSTOMER"] or "").upper()
+        if user.customer_company.upper() not in customer:
+            return RedirectResponse(url="/shipments", status_code=303)
     return _render(
         request,
         "shipment_detail.html",
@@ -1161,13 +1171,9 @@ def set_lang(request: Request, lang: str = Form(...)):
     from .i18n import _SUPPORTED
     if lang not in _SUPPORTED:
         lang = "id"
-    referer = request.headers.get("referer", "/")
-    req_host = urllib.parse.urlparse(str(request.url)).hostname or ""
-    ref_host = urllib.parse.urlparse(referer).hostname or ""
-    if ref_host and ref_host != req_host:
-        resp = RedirectResponse(url="/", status_code=303)
-    else:
-        resp = RedirectResponse(url=referer, status_code=303)
+    # Security (CWE-601): fixed destination — never derive Location from
+    # Referer/Host. Parity with Laravel SetDbController::switchResponse().
+    resp = RedirectResponse(url="/", status_code=303)
     resp.set_cookie(
         "cmt_lang", lang,
         max_age=31536000, samesite="lax", secure=session_cookie_secure(),
@@ -1184,7 +1190,9 @@ def set_db(request: Request, db_name: str = Form(...)):
     if not db_file.is_file():
         # Fall back to default
         db_name = Path(DB_PATH).stem
-    resp = RedirectResponse(url=request.headers.get("referer", "/"), status_code=303)
+    # Security (CWE-601): fixed destination — never derive Location from
+    # Referer/Host (the no-Referer path previously echoed the Host header).
+    resp = RedirectResponse(url="/", status_code=303)
     resp.set_cookie(
         "cmt_db", db_name,
         max_age=31536000, samesite="lax", secure=session_cookie_secure(),

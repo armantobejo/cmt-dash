@@ -754,7 +754,7 @@ def get_shipment_detail(refshifmen: str) -> dict | None:
             "FROM " + MANIFEST_TABLE + " WHERE REFSHITMEN = ? ORDER BY DATE",
             [refshifmen],
         )
-        manifest_status = "available" if manifest else "no rows"
+        manifest_status = "complete ingest" if manifest else "no rows"
 
     return {
         "header": header,
@@ -1553,11 +1553,11 @@ def get_rate_by_destination(page=1, per_page=50, search="", sort="code", sort_di
         params += [like] * 5
 
     order = {
-        "code": "COALESCE(agent_name, CODE_AGENT)",
+        "code": "COALESCE(agent_name, r.CODE_AGENT)",
         "city": "city_label",
         "quota": "COALESCE(KD_QUOTA, '')",
         "date": "COALESCE(TANGGAL, '')",
-    }.get(sort, "COALESCE(agent_name, CODE_AGENT)")
+    }.get(sort, "COALESCE(agent_name, r.CODE_AGENT)")
     order = f"ORDER BY {order} {'ASC' if sort_dir == 'asc' else 'DESC'}"
 
     count_row = query_one(f"SELECT COUNT(*) AS c FROM ({base}{where})", params)

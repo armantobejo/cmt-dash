@@ -20,56 +20,6 @@
     </div>
 </div>
 
-{# ── Manifest (second-layer) ─────────────────────────────── #}
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">{{ _t('Manifest') }}</span>
-        <span class="small text-body-secondary">{{ _t('Source table') }}: {{ detail.manifest_source_table }}</span>
-    </div>
-    <div class="card-body">
-        {% if detail.manifest_status == 'pending ingest' %}
-        <p class="text-muted-custom mb-1">{{ _t('Status') }}: {{ _t('pending ingest') }}</p>
-        <p class="small text-body-secondary mb-0">{{ _t('Blocking dependency') }}: {{ detail.manifest_dependency }}</p>
-        {% elif detail.manifest_status == 'no rows' %}
-        <p class="text-muted-custom mb-0">{{ _t('No manifest rows for this shipment.') }}</p>
-        {% else %}
-        <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>{{ _t('Number') }}</th>
-                        <th>{{ _t('Date') }}</th>
-                        <th>{{ _t('Vessel') }}</th>
-                        <th>{{ _t('Container') }}</th>
-                        <th>{{ _t('Shipping Line') }}</th>
-                        <th>{{ _t('Agent') }}</th>
-                        <th>{{ _t('ETD') }}</th>
-                        <th>{{ _t('ETA') }}</th>
-                        <th>{{ _t('Terms') }}</th>
-                        <th>{{ _t('Note') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for m in detail.manifest %}
-                    <tr>
-                        <td>{{ m.NOMOR or '-' }}</td>
-                        <td>{{ m.DATE or '-' }}</td>
-                        <td>{{ m.VESSEL or '-' }}</td>
-                        <td>{{ m.CONTAINERN or '-' }}</td>
-                        <td>{{ m.SHIPPINGLI or '-' }}</td>
-                        <td>{{ m.AGENT or '-' }}</td>
-                        <td>{{ m.ETD_1 or '-' }}</td>
-                        <td>{{ m.ETA_1 or '-' }}</td>
-                        <td>{{ m.TERMS or '-' }}</td>
-                        <td>{{ m.NOTE or '-' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% endif %}
-    </div>
-</div>
 <div class="card mb-4">
     <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
         <span>{{ _t('Shipment Info') }}</span>
@@ -159,7 +109,59 @@
             </div>
         </div>
 
-        {# ── Shared line-item section macro ───────────────────────── #}
+{# ── Manifest (second-layer) ─────────────────────────────── #}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">{{ _t('Manifest') }}</span>
+        <span class="small text-body-secondary">{{ _t('Source table') }}: {{ detail.manifest_source_table }}</span>
+    </div>
+    <div class="card-body">
+        {% if detail.manifest_status == 'pending ingest' %}
+            <p class="text-muted-custom mb-1">{{ _t('Status') }}: {{ _t('pending ingest') }}</p>
+            <p class="small text-body-secondary mb-0">{{ _t('Blocking dependency') }}: {{ detail.manifest_dependency }}</p>
+        {% elif detail.manifest_status == 'complete ingest' %}
+            <p class="text-muted-custom mb-1">{{ _t('Status') }}: {{ _t('complete ingest') }}</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ _t('Number') }}</th>
+                            <th>{{ _t('Date') }}</th>
+                            <th>{{ _t('Vessel') }}</th>
+                            <th>{{ _t('Container') }}</th>
+                            <th>{{ _t('Shipping Line') }}</th>
+                            <th>{{ _t('Agent') }}</th>
+                            <th>{{ _t('ETD') }}</th>
+                            <th>{{ _t('ETA') }}</th>
+                            <th>{{ _t('Terms') }}</th>
+                            <th>{{ _t('Note') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in detail.manifest %}
+                        <tr>
+                            <td>{{ m.NOMOR or '-' }}</td>
+                            <td>{{ m.DATE or '-' }}</td>
+                            <td>{{ m.VESSEL or '-' }}</td>
+                            <td>{{ m.CONTAINERN or '-' }}</td>
+                            <td>{{ m.SHIPPINGLI or '-' }}</td>
+                            <td>{{ m.AGENT or '-' }}</td>
+                            <td>{{ m.ETD_1 or '-' }}</td>
+                            <td>{{ m.ETA_1 or '-' }}</td>
+                            <td>{{ m.TERMS or '-' }}</td>
+                            <td>{{ m.NOTE or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% elif detail.manifest_status == 'no rows' %}
+            <p class="text-muted-custom mb-0">{{ _t('No manifest rows for this shipment.') }}</p>
+        {% endif %}
+    </div>
+</div>
+
+        {# ── Shared line-item section ───────────────────────── #}
         {# Renders a card: title + source-table badge + grouped parent→lines tables. #}
         {# `groups`: list of dicts {label, sub?, total?, items: []}.            #}
         {# `cols`: list of {key, label, align?, fmt?, cur_key?}.                #}

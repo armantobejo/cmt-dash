@@ -61,7 +61,14 @@ class UserStore:
 
         Format: user1:pass1:role1[:company1],user2:pass2:role2[:company2]
         Roles validated against ROLE_LEVEL; invalid entries are skipped.
-        Idempotent: existing usernames are left untouched.
+
+        The env declaration is authoritative for every user it names: an
+        existing row whose role/password/company drift from the declaration is
+        repaired on boot. Leaving it untouched (the old behaviour) silently
+        dropped the deployed credential whenever the account predated the
+        CMT_USERS entry — e.g. an 'admin' row seeded as staff kept its stale
+        password, so the strongest declared account could never log in and the
+        privileged routes stayed unreachable (GAPS 7).
         """
         env_map = os.environ.get("CMT_USERS", "")
         if not env_map:
@@ -82,10 +89,15 @@ class UserStore:
                 u, p, r = parts[:3]
                 if r not in ROLE_LEVEL:
                     continue
-                if u in existing:
-                    continue
                 company = parts[3] if len(parts) == 4 else None
                 salt = _new_salt()
+                if u in existing:
+                    conn.execute(
+                        "UPDATE users SET role = ?, pw_hash = ?, salt = ?, "
+                        "customer_company = ? WHERE username = ?",
+                        (r, _hash(p, salt), salt, company, u),
+                    )
+                    continue
                 conn.execute(
                     "INSERT INTO users (username, display_name, role, pw_hash, salt, customer_company) "
                     "VALUES (?, ?, ?, ?, ?, ?)",

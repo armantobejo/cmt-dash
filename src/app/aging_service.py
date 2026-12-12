@@ -11,6 +11,9 @@ def _aging_rows_ar(as_of: str, company_filter: str = "", min_amount=None, counte
              COALESCE(i.GRAND_USD,0) - COALESCE(i.BYR_USD,0) AS amt,
              i.DATEOFISSU AS due_date
       FROM INVOICE i
+      LEFT JOIN UnifiedShipment u ON i.REFSHITMEN = u.REFSHITMEN
+      LEFT JOIN CONSIGNEE co ON u.KD_CONSIG = co.KD_CONSIG
+      LEFT JOIN SHIPPER sh ON u.KD_SHIPPER = sh.KD_SHIPPER
       WHERE (COALESCE(i.GRAND_USD,0) - COALESCE(i.BYR_USD,0)) > 0
     """
     params = []

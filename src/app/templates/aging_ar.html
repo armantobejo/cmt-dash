@@ -99,6 +99,6 @@ form.addEventListener('submit', (e)=>{
     load(p);
 });
 
-load(Object.fromEntries(new FormData(form).entries()));
+load(Object.fromEntries(Array.from(new FormData(form).entries()).filter(([k,v]) => v !== '')));
 </script>
 {% endblock %}

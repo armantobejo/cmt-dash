@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="m-0">{{ _t('Statement of Account') }}</h4>
+    <small class="text-body-secondary">{{ _t('Invoice &amp; receipt ledger for a customer') }}</small>
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form id="filters" class="row g-2">
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Company') }}</label><input type="text" name="company" class="form-control form-control-sm" value="{{ company }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Account') }}</label><input type="text" name="account" class="form-control form-control-sm" value="{{ account }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('From') }}</label><input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('To') }}</label><input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Currency') }}</label><select name="currency" class="form-select form-select-sm"><option value="USD">USD</option><option value="IDR">IDR</option></select></div>
+    <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
+  </form></div></div>
+<div class="row mb-2"><div class="col-md-6"><div id="acct" class="small text-body-secondary"></div></div><div class="col-md-6 text-end"><div id="bal" class="small text-body-secondary"></div></div></div>
+<div id="state" class="text-body-secondary small mb-2"></div>
+<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="soa-table">
+<thead><tr>
+  <th>{{ _t('Date') }}</th><th>{{ _t('Type') }}</th><th>{{ _t('Reference') }}</th><th>{{ _t('Document No.') }}</th><th>{{ _t('Description') }}</th>
+  <th class="text-end">{{ _t('Currency') }}</th><th class="text-end">{{ _t('Debit') }}</th><th class="text-end">{{ _t('Credit') }}</th><th class="text-end">{{ _t('Balance') }}</th>
+</tr></thead>
+<tbody id="rows"><tr><td colspan="9" class="text-center text-body-secondary">{{ _t('Loading…') }}</td></tr></tbody></table></div>
+<div class="pagination-wrap mt-2"><ul class="pagination pagination-sm mb-0" id="pager"></ul></div>
+<script>
+const form=document.getElementById('filters');const state=document.getElementById('state');const rowsEl=document.getElementById('rows');
+const acctEl=document.getElementById('acct');const balEl=document.getElementById('bal');const pager=document.getElementById('pager');
+let page=1;
+async function load(){
+  state.textContent='{{ _t("Loading…") }}';
+  rowsEl.innerHTML='<tr><td colspan="9" class="text-center text-body-secondary">{{ _t("Loading…") }}</td></tr>';
+  const params=new URLSearchParams({company:form.company.value,account:form.account.value,date_from:form.date_from.value,date_to:form.date_to.value,currency:form.currency.value,page:page,per_page:100,sort_dir:'asc'});
+  try{
+    const r=await fetch('/api/reports/statement-of-account?'+params.toString(),{credentials:'same-origin'});
+    if(!r.ok){let d='HTTP '+r.status;try{const j=await r.json();if(j.detail)d=typeof j.detail==='string'?j.detail:(j.detail.error||d);}catch(_){}throw new Error(d);}
+    render(await r.json());
+  }catch(e){state.textContent='{{ _t("Error") }}: '+e.message;rowsEl.innerHTML='<tr><td colspan="9" class="text-center text-danger">{{ _t("Failed to load") }}</td></tr>';}
+}
+function render(data){
+  const acct=data.account||{};
+  acctEl.textContent=(acct.account_id||'-')+' · '+(acct.name||'')+' · '+(acct.currency||'USD');
+  const ob=data.opening_balance||{amount:0,currency:'USD'};
+  const cb=data.closing_balance||{amount:0,currency:'USD'};
+  balEl.textContent='{{ _t("Opening") }}: '+money(ob.amount)+' {{ _t("Closing") }}: '+money(cb.amount)+' '+ob.currency;
+  const items=data.transactions||[];
+  if(!items.length){rowsEl.innerHTML='<tr><td colspan="9" class="text-center text-body-secondary">{{ _t("No data") }}</td></tr>';state.textContent='{{ _t("No data") }}';return;}
+  rowsEl.innerHTML=items.map(t=>
+    '<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.type||'-')+'</td><td>'+esc(t.reference||'-')+'</td><td>'+esc(t.document_no||'-')+'</td><td>'+esc(t.description||'-')+'</td>'+
+    '<td class="text-end">'+esc(t.currency||'USD')+'</td><td class="text-end">'+money(t.debit||0)+'</td><td class="text-end">'+money(t.credit||0)+'</td><td class="text-end">'+money(t.running_balance||0)+'</td></tr>'
+  ).join('');
+  const pg=data.pagination||{page:1,pages:1};
+  pager.innerHTML='<li class="page-item'+(pg.page<=1?' disabled':'')+'"><a class="page-link" href="#" onclick="prev();return false;">{{ _t("Previous") }}</a></li>'+
+    '<li class="page-item'+(pg.page>=pg.pages?' disabled':'')+'"><a class="page-link" href="#" onclick="next();return false;">{{ _t("Next") }}</a></li>';
+  state.textContent=items.length+' {{ _t("rows") }} / '+pg.total+' {{ _t("total") }}';
+}
+function money(n){return (n==null?0:n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
+function prev(){if(page>1){page--;load();}}
+function next(){page++;load();}
+form.addEventListener('submit',(e)=>{e.preventDefault();page=1;load();});
+load();
+</script>
+{% endblock %}
