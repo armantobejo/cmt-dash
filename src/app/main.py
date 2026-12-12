@@ -747,6 +747,20 @@ def accounts_page(request: Request, page: int = Query(1, ge=1), search: str = Qu
                    page_nums=list(range(max(1, result["page"]-2), min(result["pages"], result["page"]+2)+1)),
                    active_page="accounts")
 
+
+# ── Filament-era slug aliases ────────────────────────────────────────────
+# Laravel's Filament pages lived at /account and /consignee. Temporary
+# redirect (not 301/308) so browsers never cache the old slug.
+@app.get("/account")
+def account_alias():
+    return RedirectResponse("/accounts", status_code=307)
+
+
+@app.get("/consignee")
+def consignee_alias():
+    return RedirectResponse("/consignees", status_code=307)
+
+
 # ── User management (admin+) ─────────────────────────────────────────────
 
 @app.get("/users")

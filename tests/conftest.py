@@ -84,11 +84,15 @@ def _ensure_db_file() -> None:
                 );
                 CREATE TABLE IF NOT EXISTS SHIPPER (
                     KD_SHIPPER TEXT, NAME TEXT, KD_BU TEXT, TELP TEXT, FAX TEXT,
-                    KD_JNSCUST TEXT, TERM TEXT, KD_ACCOUNT TEXT, NPWP TEXT
+                    KD_JNSCUST TEXT, TERM TEXT, KD_ACCOUNT TEXT, NPWP TEXT,
+                    ADDRESS1 TEXT, ADDRESS2 TEXT, ADDRESS3 TEXT,
+                    NPWP_ALAMA TEXT, NPWP_ALAM2 TEXT, NPWP_DATE TEXT,
+                    NO_SIUP TEXT, TGL_SIUP TEXT
                 );
                 CREATE TABLE IF NOT EXISTS AGENT (
                     CODE TEXT, NAME TEXT, AGENT TEXT, AGENTINV TEXT, RATE TEXT,
-                    KD_ACCOUNT TEXT, ACCT_CR TEXT, TELP TEXT, FAX TEXT, PIC TEXT
+                    KD_ACCOUNT TEXT, ACCT_CR TEXT, TELP TEXT, FAX TEXT, PIC TEXT,
+                    ADDRESS1 TEXT, ADDRESS2 TEXT, ADDRESS3 TEXT
                 );
                 CREATE TABLE IF NOT EXISTS ACCOUNT (
                     KD_ACCOUNT TEXT, NM_ACCOUNT TEXT, SLD_NORMAL TEXT, TYPE TEXT,

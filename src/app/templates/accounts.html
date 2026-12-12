@@ -7,7 +7,7 @@
   {% from 'macros.html' import filter_bar, paginator %}
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
       <span>{{ _t('Accounts') }}</span>
-      {{ filter_bar(action='/accounts', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir, type_filter_value=type_filter, type_filter_options=[('', _t('All Types')), ('detail', _t('Detail')), ('group', _t('Group'))]) }}
+      {{ filter_bar(action='/accounts', search_value=search, search_placeholder=_t('Search account code or name'), sort=sort, sort_dir=sort_dir, type_filter_value=type_filter, type_filter_options=[('', _t('All Types')), ('detail', _t('Detail')), ('group', _t('Group'))]) }}
   </div>
   <div class="table-responsive">
     <table class="table table-hover mb-0">
@@ -21,18 +21,20 @@
           </a>
         </th>
         {% endmacro %}
-        {{ sort_header('code', _t('Code')) }}
-        {{ sort_header('name', _t('Name')) }}
+        {{ sort_header('code', _t('Account Code')) }}
+        {{ sort_header('name', _t('Account Name')) }}
         {{ sort_header('type', _t('Type')) }}
         {{ sort_header('group', _t('Group')) }}
-        <th>{{ _t('Group') }}</th>
+        <th>{{ _t('Normal Balance') }}</th>
+        <th>{{ _t('Entry Allowed') }}</th>
         <th>{{ _t('Active From') }}</th>
+        <th>{{ _t('Inactive From') }}</th>
       </tr></thead>
       <tbody>
         {% for r in accounts.rows %}
-        <tr><td class="font-monospace">{{ r.KD_ACCOUNT }}</td><td>{{ r.NM_ACCOUNT or '-' }}</td><td><span class="badge bg-secondary">{{ r.TYPE or '-' }}</span></td><td><span class="badge bg-{% if r.SLD_NORMAL == 'D' %}danger{% else %}success{% endif %}">{{ r.SLD_NORMAL or '-' }}</span></td><td>{{ r.GROUP or '-' }}</td><td>{{ r.ACTIVE or '-' }}</td></tr>
+        <tr><td class="font-monospace">{{ r.KD_ACCOUNT or '-' }}</td><td>{{ r.NM_ACCOUNT or '-' }}</td><td><span class="badge bg-secondary">{{ r.TYPE or '-' }}</span></td><td>{{ r.GROUP or '-' }}</td><td><span class="badge bg-{% if r.SLD_NORMAL == 'D' %}danger{% else %}success{% endif %}">{{ r.SLD_NORMAL or '-' }}</span></td><td>{{ r.ENTRY or '-' }}</td><td>{{ r.ACTIVE or '-' }}</td><td>{{ r.NOACTIVE or '-' }}</td></tr>
         {% endfor %}
-        {% if not accounts.rows %}<tr><td colspan="6" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
+        {% if not accounts.rows %}<tr><td colspan="8" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
       </tbody>
     </table>
   </div>

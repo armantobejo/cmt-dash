@@ -7,7 +7,7 @@
   {% from 'macros.html' import filter_bar, paginator %}
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
       <span>{{ _t('Agents') }}</span>
-      {{ filter_bar(action='/agents', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir) }}
+      {{ filter_bar(action='/agents', search_value=search, search_placeholder=_t('Search agent code, name, or sub code'), sort=sort, sort_dir=sort_dir) }}
   </div>
   <div class="table-responsive">
     <table class="table table-hover mb-0">
@@ -21,27 +21,39 @@
           </a>
         </th>
         {% endmacro %}
-        {{ sort_header('code', _t('Code')) }}
+        {{ sort_header('agent', _t('Agent Code')) }}
+        {{ sort_header('code', _t('Sub Code')) }}
         {{ sort_header('name', _t('Name')) }}
-        {{ sort_header('agent', _t('Agent')) }}
-        <th>{{ _t('Tel') }}</th>
-        <th>{{ _t('Account') }}</th>
+        <th>{{ _t('Invoice Agent') }}</th>
+        {{ sort_header('rate', _t('Rate')) }}
+        <th>{{ _t('Address') }}</th>
+        <th>{{ _t('Phone') }}</th>
+        <th>{{ _t('Fax') }}</th>
+        <th>{{ _t('PIC') }}</th>
+        <th>{{ _t('Account Code') }}</th>
+        <th>{{ _t('Credit Account') }}</th>
       </tr></thead>
       <tbody>
         {% for r in agents.rows %}
         <tr>
-          <td class="font-monospace">{{ r.CODE }}</td>
-          <td>{{ r.NAME or '-' }}</td>
           <td>
             <a href="/performance?group_by=agent" class="text-reset" style="color: inherit">
               {{ r.AGENT or '-' }}
             </a>
           </td>
+          <td class="font-monospace">{{ r.CODE or '-' }}</td>
+          <td>{{ r.NAME or '-' }}</td>
+          <td>{{ r.AGENTINV or '-' }}</td>
+          <td class="text-end">{{ r.RATE or '-' }}</td>
+          <td>{{ [r.ADDRESS1, r.ADDRESS2, r.ADDRESS3]|select|join(', ') or '-' }}</td>
           <td>{{ r.TELP or '-' }}</td>
+          <td>{{ r.FAX or '-' }}</td>
+          <td>{{ r.PIC or '-' }}</td>
           <td>{{ r.KD_ACCOUNT or '-' }}</td>
+          <td>{{ r.ACCT_CR or '-' }}</td>
         </tr>
         {% endfor %}
-        {% if not agents.rows %}<tr><td colspan="5" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
+        {% if not agents.rows %}<tr><td colspan="11" class="text-center text-body-secondary py-4">{{ _t('No agents found.') }}</td></tr>{% endif %}
       </tbody>
     </table>
   </div>
