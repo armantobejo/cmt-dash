@@ -57,12 +57,14 @@ live-code proof used here is the gate harness (49/49) plus the container's
 ## Rollback (one command)
 
 ```bash
-cd "C:/Users/abuye/AppData/Local/hermes/profiles/yervant/cache/scratch" \
+cd /d/PROJECTS/cmt-dash/.worktrees/t_bd9e3a1b \
   && CMT_USERS=admin:iDLOBVoxatYwC2Br:superadmin CMT_IMAGE=cmt-dash-dashboard:rollback-pre-gaps135 \
-     docker compose -p cmt-dash -f cmt-deploy.yml up -d --no-build --force-recreate dashboard
+     docker compose -p cmt-dash -f docker-compose.image.yml up -d --no-build --force-recreate dashboard
 ```
 
-`cmt-deploy.yml` is that same scratch compose file (absolute volume paths, env
-preserved); only `CMT_IMAGE` changes. The previous image id
-(`b2b6001e28eb`, which is what :8000 served before this rebuild) is kept under
-the `rollback-pre-gaps135` tag.
+`docker-compose.image.yml` (committed with this doc, commit `5ca1d97`) serves the
+prebuilt tag with the same absolute volume paths and env as the live container —
+only `CMT_IMAGE` changes. Same file with no `CMT_IMAGE` re-deploys the rebuild and
+is a no-op when the container already runs that image (verified). The previous
+image id (`b2b6001e28eb`, which is what :8000 served before this rebuild) is kept
+under the `rollback-pre-gaps135` tag.
