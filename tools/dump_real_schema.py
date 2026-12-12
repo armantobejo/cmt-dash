@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Snapshot data/*.db schemas into tests/parity/fixtures/real_schema.json.
 
-The parity dataset (tests/parity/parity_dataset.py) and the Laravel P2 test
-seed are built to match this shape, and the schema gates
-(tests/test_schema_gate.py, laravel/tests/Feature/ProductionSchemaTest.php)
-assert the fixture stays true to the real company DBs.
+The parity dataset (tests/parity/parity_dataset.py) is built to match this
+shape, and the schema gates (tests/test_schema_gate.py) assert the fixture
+stays true to the real company DBs.
 
 The sync owns these schemas: they come from the DBF field metadata of the
 FoxPro source (docs/decisions/dbf-reading.md). Never hand-edit a synced DB —

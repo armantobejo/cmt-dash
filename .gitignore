@@ -63,7 +63,6 @@ DBF/**/*.sync-conflict-*
 .gbrain-source
 CMT.db
 skills-lock.json
-laravel-dev.log
 
 # Additional runtime artifacts
 *.db
@@ -84,15 +83,11 @@ kanban/*.tmp
 *.tgz
 *.tar.gz
 PROMPTS/
-laravel/.dev-ini/
 
 # Internal agent configs (personal, not shared)
 .agents/
 .claude/
 .specify/
-
-# Test DBF fixtures (external binary files)
-laravel/tests/fixtures/dbf/
 
 # Runtime prompt/setup scripts
 SETUP_WORKFLOW_PROMPT.md

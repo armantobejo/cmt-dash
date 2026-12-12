@@ -1,7 +1,7 @@
 """Deterministic synthetic dataset for the parity-baseline harness.
 
 Everything the FastAPI app queries is exercised by a small, fixed dataset so
-the captured baseline JSON is stable and the Laravel side can be diffed
+the captured baseline JSON is stable and any later capture can be diffed
 against it row-for-row. Includes a tiny real DBF tree (no FPT memos needed by
 these tables) so F-11 POST /sync and F-10 /set-db run end-to-end.
 

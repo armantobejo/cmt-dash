@@ -2,8 +2,9 @@
 
 Executes the docs/parity-checklist.yaml steps against the PYTHON app via
 TestClient and writes a machine-readable baseline to
-tests/parity/baseline/python.json. The Laravel app must produce a structurally
-identical JSON for the diff tool (tools/compare_parity.py) to report parity.
+tests/parity/baseline/python.json. That committed baseline IS the regression
+contract: a diff against it means an intentional behavior change that must be
+reviewed and committed with the change.
 
 Run:
     pytest tests/parity/ -q
@@ -512,7 +513,7 @@ def test_baseline_written():
     BASELINE_PATH.parent.mkdir(parents=True, exist_ok=True)
     covered = sorted({f for ids in _DOMAIN_FEATURES.values() for f in ids})
 
-    # Hash canonical domains JSON exactly as tools/parity_gate.py does.
+    # Hash canonical domains JSON: the baseline's own content hash.
     content_hash = hashlib.sha256(
         json.dumps(_RESULTS, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
