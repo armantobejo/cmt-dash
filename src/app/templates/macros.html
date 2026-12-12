@@ -1,0 +1,72 @@
+{# Reusable UI macros for listing pages #}
+{%- macro filter_bar(action, search_value, search_placeholder, sort=None, sort_dir=None, type_filter_value=None, type_filter_options=None) -%}
+<div class="d-flex flex-wrap gap-2 align-items-center">
+  <form method="get" action="{{ action }}" class="d-flex gap-2 flex-grow-1" role="search">
+    <input type="search"
+           name="q"
+           value="{{ search_value or '' }}"
+           placeholder="{{ search_placeholder }}"
+           class="form-control form-control-sm"
+           aria-label="{{ search_placeholder }}">
+    {%- if sort is not none -%}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {%- endif -%}
+    {%- if sort_dir is not none -%}
+    <input type="hidden" name="dir" value="{{ sort_dir }}">
+    {%- endif -%}
+    {%- if type_filter_value is not none and type_filter_options is not none -%}
+    <select name="type_filter" class="form-select form-select-sm" style="width: auto;">
+      {%- for value, label in type_filter_options -%}
+      <option value="{{ value }}" {% if value == type_filter_value %}selected{% endif %}>{{ label }}</option>
+      {%- endfor -%}
+    </select>
+    {%- endif -%}
+    <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+    {%- if search_value or type_filter_value -%}
+    <a href="{{ action }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    {%- endif -%}
+  </form>
+</div>
+{%- endmacro -%}
+
+{%- macro paginator(current_page, total_pages, page_nums, q=None, sort=None, sort_dir=None, type_filter=None) -%}
+{%- if total_pages > 1 -%}
+<nav aria-label="Pagination" class="d-flex justify-content-center">
+  <ul class="pagination pagination-sm mb-0">
+    {# Previous #}
+    <li class="page-item {% if current_page <= 1 %}disabled{% endif %}">
+      <a class="page-link"
+         href="{% if current_page > 1 %}{{ _build_page_url(current_page - 1, q, sort, sort_dir, type_filter) }}{% else %}#{% endif %}"
+         aria-label="Previous">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+    </li>
+
+    {# Page numbers #}
+    {%- for p in page_nums -%}
+    <li class="page-item {% if p == current_page %}active{% endif %}">
+      <a class="page-link" href="{{ _build_page_url(p, q, sort, sort_dir, type_filter) }}">{{ p }}</a>
+    </li>
+    {%- endfor -%}
+
+    {# Next #}
+    <li class="page-item {% if current_page >= total_pages %}disabled{% endif %}">
+      <a class="page-link"
+         href="{% if current_page < total_pages %}{{ _build_page_url(current_page + 1, q, sort, sort_dir, type_filter) }}{% else %}#{% endif %}"
+         aria-label="Next">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </li>
+  </ul>
+</nav>
+{%- endif -%}
+{%- endmacro -%}
+
+{# Internal helper: build pagination URL preserving all current params #}
+{%- macro _build_page_url(page, q, sort, sort_dir, type_filter) -%}
+?page={{ page }}
+{%- if q is not none and q != '' %}&q={{ q|urlencode }}{% endif -%}
+{%- if sort is not none %}&sort={{ sort }}{% endif -%}
+{%- if sort_dir is not none %}&dir={{ sort_dir }}{% endif -%}
+{%- if type_filter is not none %}&type_filter={{ type_filter }}{% endif -%}
+{%- endmacro -%}

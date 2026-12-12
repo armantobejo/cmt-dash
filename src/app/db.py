@@ -6,6 +6,11 @@ from pathlib import Path
 # Default to a local db file, but allow override via environment variable.
 DB_PATH = os.environ.get("DATABASE_URL", "CMT.db")
 
+# WAL needs an mmap'd -shm file, which fails on Docker Desktop's Windows bind
+# mounts (virtiofs) with "disk I/O error". Set CMT_JOURNAL_MODE=DELETE there.
+JOURNAL_MODE = os.environ.get("CMT_JOURNAL_MODE", "WAL").upper()
+
+
 # Per-request override: when a company DB is selected via the UI,
 # the middleware sets this so get_db() opens that DB instead.
 _active_db: ContextVar[str | None] = ContextVar("active_db", default=None)
@@ -18,11 +23,15 @@ def get_active_db() -> str:
     """Return the currently active DB path (cookie-selected or default)."""
     return _active_db.get() or DB_PATH
 
-def get_db():
-    conn = sqlite3.connect(get_active_db())
+def _connect(path: str):
+    conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute(f"PRAGMA journal_mode={JOURNAL_MODE}")
     return conn
+
+
+def get_db():
+    return _connect(get_active_db())
 
 
 def get_auth_db():
@@ -31,9 +40,7 @@ def get_auth_db():
     Users and sessions are centralized in the default database so that
     a single login grants access to all company databases.
     """
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn = _connect(DB_PATH)
     return conn
 
 

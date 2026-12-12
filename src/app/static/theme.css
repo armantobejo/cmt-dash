@@ -6,15 +6,15 @@
 
 :root {
     /* Monospace system stack — technical, unpolished, zero webfont dependency */
-    --font-app: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-app: "IBM Plex Sans", ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", Menlo, monospace;
 
-    /* One accent — hot vermilion. No purple, no gradients anywhere. */
-    --color-accent: #e83d00;
-    --color-accent-hover: #b32e00;
-    --color-accent-ink: #ffffff;
+    /* One accent — purple family carries brand per DESIGN.md. No gradients anywhere. */
+    --color-primary: #5856d6;
+    --color-primary-hover: #4a3ac4;
+    --color-primary-ink: #ffffff;
 
     /* Shipment-kind colors — flat, saturated, no text-shadow hacks */
-    --color-import: #e83d00;
+    --color-import: #6a5fc1;
     --color-export: #ffb300;
     --color-domestic: #00a651;
     --color-trucking: #e6d600;
@@ -80,10 +80,10 @@ body {
     box-shadow: none !important;
 }
 
-::selection { background: var(--color-accent); color: #fff; }
+::selection { background: var(--color-primary); color: #fff; }
 
 :focus-visible {
-    outline: var(--brut-border-thick) solid var(--color-accent) !important;
+    outline: var(--brut-border-thick) solid var(--color-primary) !important;
     outline-offset: 2px !important;
 }
 
@@ -91,7 +91,7 @@ body {
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: var(--brut-grey); border-left: var(--brut-border) solid var(--brut-ink); }
 ::-webkit-scrollbar-thumb { background: var(--brut-ink); border: 2px solid var(--brut-grey); }
-::-webkit-scrollbar-thumb:hover { background: var(--color-accent); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-primary); }
 ::-webkit-scrollbar-corner { background: var(--brut-grey); }
 
 /* ── TYPOGRAPHY ────────────────────────────────────────────────────────── */
@@ -111,7 +111,7 @@ h6 { font-size: 1rem; }
 
 .small, small {
     font-size: 0.75rem;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
 }
 
 .text-muted-custom { color: var(--brut-muted) !important; }
@@ -126,7 +126,7 @@ a {
     text-decoration-thickness: var(--brut-border);
     text-underline-offset: 2px;
 }
-a:hover { color: var(--color-accent); }
+a:hover { color: var(--color-primary); }
 
 /* ── BUTTONS ───────────────────────────────────────────────────────────── */
 .btn {
@@ -153,14 +153,14 @@ a:hover { color: var(--color-accent); }
 .btn-sm { padding: var(--space-1) var(--space-2); font-size: 0.8125rem; }
 
 .btn-primary {
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
+    background: var(--color-primary);
+    color: var(--color-primary-ink);
     border-color: var(--brut-ink);
 }
 .btn-primary:hover,
 .btn-primary:focus {
-    background: var(--color-accent-hover);
-    color: var(--color-accent-ink);
+    background: var(--color-primary-hover);
+    color: var(--color-primary-ink);
     border-color: var(--brut-ink);
 }
 
@@ -178,7 +178,7 @@ a:hover { color: var(--color-accent); }
     padding: 0;
     transform: none !important;
 }
-.btn-link:hover { background: transparent !important; color: var(--color-accent) !important; }
+.btn-link:hover { background: transparent !important; color: var(--color-primary) !important; }
 
 /* ── FORMS ─────────────────────────────────────────────────────────────── */
 .form-label {
@@ -201,7 +201,7 @@ a:hover { color: var(--color-accent); }
 .form-select:focus {
     outline: none;
     box-shadow: var(--brut-shadow-sm);
-    border-color: var(--color-accent);
+    border-color: var(--color-primary);
 }
 .form-control::placeholder { color: #999; }
 .input-group-text {
@@ -274,7 +274,7 @@ a:hover { color: var(--color-accent); }
 
 /* Data-quality footer auto-sum row */
 .dq-total-row td {
-    border-top: var(--brut-border-thick) solid var(--color-accent) !important;
+    border-top: var(--brut-border-thick) solid var(--color-primary) !important;
     background: #fff1ec !important;
     font-weight: 700;
 }
@@ -318,7 +318,7 @@ a:hover { color: var(--color-accent); }
 }
 .pagination .page-link:hover { background: var(--brut-ink); color: var(--brut-paper); }
 .pagination .page-item.active .page-link {
-    background: var(--color-accent);
+    background: var(--color-primary);
     color: #fff;
     border-color: var(--brut-ink);
 }
@@ -338,7 +338,7 @@ a:hover { color: var(--color-accent); }
 }
 .dropdown-item:hover,
 .dropdown-item:focus { background: var(--brut-ink); color: var(--brut-paper); }
-.dropdown-item.active { background: var(--color-accent); color: #fff; }
+.dropdown-item.active { background: var(--color-primary); color: #fff; }
 .dropdown-divider { border-top: var(--brut-border) solid var(--brut-ink); }
 
 /* ── MODALS / TOASTS / TOOLTIPS ────────────────────────────────────────── */
@@ -372,7 +372,7 @@ a:hover { color: var(--color-accent); }
 
 /* ── PROGRESS / LIST GROUP ─────────────────────────────────────────────── */
 .progress { height: 1.5rem; border: var(--brut-border) solid var(--brut-ink); background: var(--brut-grey); }
-.progress-bar { background: var(--color-accent); }
+.progress-bar { background: var(--color-primary); }
 .list-group-item { border: var(--brut-border) solid var(--brut-ink); background: var(--brut-paper); }
 
 /* ── STAT CARDS ────────────────────────────────────────────────────────── */
@@ -391,13 +391,13 @@ a:hover { color: var(--color-accent); }
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     display: block;
-    color: var(--color-accent);
+    color: var(--color-primary);
 }
 .stat-label {
     font-size: 0.75rem;
     color: var(--brut-muted);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     display: block;
     margin-top: var(--space-2);
 }
@@ -436,11 +436,11 @@ a:hover { color: var(--color-accent); }
     padding: var(--space-3) var(--space-2);
     min-height: var(--sidebar-header-height);
 }
-.sidebar-header .nav-icon { font-size: 1.5rem; color: var(--color-accent) !important; }
+.sidebar-header .nav-icon { font-size: 1.5rem; color: var(--color-primary) !important; }
 .sidebar-header h6 {
     font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     opacity: 1;
     margin: 0;
     color: var(--brut-ink);
@@ -461,15 +461,15 @@ a:hover { color: var(--color-accent); }
 }
 .sidebar-nav .nav-link:hover {
     background: var(--brut-grey);
-    border-left-color: var(--color-accent);
-    color: var(--color-accent);
+    border-left-color: var(--color-primary);
+    color: var(--color-primary);
 }
 .sidebar-nav .nav-link.active {
     background: var(--brut-ink) !important;
     color: var(--brut-paper) !important;
-    border-left-color: var(--color-accent) !important;
+    border-left-color: var(--color-primary) !important;
 }
-.sidebar-nav .nav-link.active .nav-icon { color: var(--color-accent) !important; }
+.sidebar-nav .nav-link.active .nav-icon { color: var(--color-primary) !important; }
 .sidebar-nav .nav-icon { font-size: 1.1rem; width: 1.5rem; text-align: center; flex-shrink: 0; }
 
 .nav-group-toggle {
@@ -482,13 +482,13 @@ a:hover { color: var(--color-accent); }
     font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     border: var(--brut-border) solid transparent;
     border-left-width: var(--brut-border-thick);
     background: transparent;
     min-height: 44px;
 }
-.nav-group-toggle:hover { color: var(--color-accent); border-left-color: var(--color-accent); }
+.nav-group-toggle:hover { color: var(--color-primary); border-left-color: var(--color-primary); }
 .nav-group { border-top: var(--brut-border) solid var(--brut-muted); padding-top: 0; }
 
 /* Revealed sub-menu — inset block with a hard left rule.
@@ -497,7 +497,7 @@ a:hover { color: var(--color-accent); }
 .nav-group.show > .nav-group-items {
     background: var(--brut-grey);
     padding: var(--space-1) 0;
-    border-left: var(--brut-border-thick) solid var(--color-accent);
+    border-left: var(--brut-border-thick) solid var(--color-primary);
 }
 .nav-group-items .nav-link {
     color: var(--brut-ink);
@@ -510,8 +510,8 @@ a:hover { color: var(--color-accent); }
 }
 .nav-group-items .nav-link:hover,
 .nav-group-items .nav-link.active {
-    color: var(--color-accent);
-    border-left-color: var(--color-accent);
+    color: var(--color-primary);
+    border-left-color: var(--color-primary);
     background: transparent;
 }
 

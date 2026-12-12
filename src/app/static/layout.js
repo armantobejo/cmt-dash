@@ -70,6 +70,24 @@ document.addEventListener('click', function (e) {
     }
 });
 
+// Keep aria-expanded on toggle anchors in sync with CoreUI's nav-group state
+// (the plugin writes aria-expanded on the parent <li>, not on the anchor).
+document.addEventListener('click', function (e) {
+    var a = e.target.closest('.nav-group-toggle');
+    if (a) {
+        setTimeout(function () {
+            var li = a.closest('.nav-group');
+            a.setAttribute('aria-expanded', li ? li.classList.contains('show') : false);
+        }, 0);
+    }
+});
+
+// Submenu toggling is handled by CoreUI's own navigation plugin
+// (coreui.bundle.min.js `_toggleGroupItems`, bound to `.nav-group-toggle` inside
+// `[data-coreui="navigation"]`). A second handler here used to toggle `.show`
+// on the same elements, cancelling CoreUI's toggle and leaving the submenu
+// hidden — do not re-add one.
+
 // Sync button: POST /sync via fetch, show inline result.
 // ponytail: blocks until done. Add SSE when sync exceeds 10s.
 window.cmSyncSubmit = function (form) {
