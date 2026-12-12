@@ -1,4 +1,8 @@
 HEARTBEAT REPORT — cmt-dash, bejo profile
+
+> **Historical — 2026-11-24.** Snapshot of the (now abandoned) Laravel rebuild
+> plan; Python + FastAPI is the only stack (see CHANGELOG.md / README.md). Kept
+> only as a dated status record — its goals and blockers no longer apply.
 Date: 2026-11-24 (2nd heartbeat this session)
 Goal: Laravel rebuild to full parity. SC-001 pentest clean + SC-002 parity 100% per stop condition.
 Stop condition: Parity checklist 100% + SC-001 pentest clean + cutover complete (PRD §9)

@@ -25,22 +25,19 @@ Shipment detail kept working because its `u.CONTAINERN` comes from
    wiped by the next `/sync`, and pre-adding it would diverge the sync schema
    from the DBF contract it is generated from.
 
-2. **Fix both apps' detail queries together** — chosen. The SELECT named a
-   column that does not exist in the schema the sync produces; the correct fix
-   is to stop selecting it in both ports at once, preserving parity by
-   construction (single source of truth: `src/app/queries.py`, mirrored by
-   `laravel/app/Support/CmtQueries.php`).
+2. **Fix the detail query** — chosen. The SELECT named a column that does not
+   exist in the schema the sync produces; the correct fix is to stop selecting it
+   (single source of truth: `src/app/queries.py`). *(At the time a second, PHP
+   copy of the query was fixed in lock-step; that app was deleted on 2026-12-13, so
+   `queries.py` is now the only implementation.)*
 
 ## What changed
 
 - `src/app/queries.py::get_invoice_detail` — dropped `i.CONTAINERN` from the
   SELECT (commented why).
-- `laravel/app/Support/CmtQueries.php::getInvoiceDetail` — same drop, same
-  comment, so the ports cannot drift apart again silently.
-- `laravel/resources/views/invoice_detail.blade.php` — `($header->CONTAINERN
-  ?? null) ?: '-'`, mirroring Jinja's `Undefined or '-'` fallback. No Python
-  template change was needed: `detail.header.CONTAINERN or '-'` already
-  renders `-` for an undefined key.
+- ~~the PHP `CmtQueries::getInvoiceDetail` + `invoice_detail.blade.php` mirrors~~
+  — deleted with the Laravel app; the Jinja template needed no change:
+  `detail.header.CONTAINERN or '-'` already renders `-` for an undefined key.
 - Parity baseline regenerated. Diff vs the previous baseline is exactly two
   steps (`invoices/detail_known`, `invoices/customer_own_detail`):
   `1x20` → `-`.
@@ -48,10 +45,9 @@ Shipment detail kept working because its `u.CONTAINERN` comes from
 ## Verification
 
 - Python: 81/81 tests (incl. the 10 regenerated parity-baseline captures).
-- Laravel: 62/62 tests.
-- Live on real data (invoice `_7K70TXB4W`, CMT.db): Laravel `:8200` → 200,
-  Python `:8000` (Docker, rebuilt image) → 200. Both render the Kontainer
-  card as `-` with identical surrounding content.
+- ~~Laravel: 62/62~~ (removed with the Laravel app).
+- Live on real data (invoice `_7K70TXB4W`, CMT.db): Python `:8000` (Docker,
+  rebuilt image) → 200, rendering the Kontainer card as `-`.
 
 ## P3 note
 
@@ -78,9 +74,9 @@ is now mechanically gated in both suites (wired into the parity checklist as
      production-shaped DB (rows from the parity dataset, columns from the
      fixture); a pinned test asserts invoice detail never selects
      `CONTAINERN` again.
-- **`laravel/tests/Feature/ProductionSchemaTest.php`** — the same three gates
-  for the PHP side (seed ⊆ production; every `CmtQueries` method executes on
-  production shape; pinned `CONTAINERN` regression).
+- **`laravel/tests/Feature/ProductionSchemaTest.php`** — the PHP twin of these
+  gates; **deleted** with the Laravel app, so `tests/test_schema_gate.py` is the
+  only schema gate now.
 - Test schemas were aligned to reality too: the app-test conftest no longer
   ALTERs `INVOICE.CONTAINERN` into existence, and the parity dataset dropped
   its phantom columns (`INVOICE.CONTAINERN/PAY_USD/PAY_IDR`, `VESSEL.UNIK`,

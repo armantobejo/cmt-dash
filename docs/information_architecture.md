@@ -128,9 +128,9 @@ by `require_role("management")`), user display name + logout, company DB switche
 
 ## 5. Known Gaps (as-built, recorded 2026-09-22)
 
-These are facts about the current code, noted so the docs match reality. The PRD's
-parallel-run parity checklist is the vehicle for deciding whether each is fixed in the
-Laravel rebuild or accepted as-is:
+These are facts about the current code, noted so the docs match reality. Each was
+decided as fixed-or-accepted-as-is while the Laravel rebuild was still planned; the
+rebuild was dropped (FastAPI is the only stack), so open items are simply open:
 
 1. **Shipment detail is not company-guarded; invoice detail is (asymmetrically).**
    `GET /shipments/detail` is login-gated but never checks `customer_company` — a `customer`

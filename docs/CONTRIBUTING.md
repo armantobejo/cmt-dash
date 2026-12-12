@@ -6,10 +6,17 @@ Short guide for common tasks. Full SoT (source-of-truth) docs live in `docs/`
 
 ## Setup
 
-See [README.md](../README.md) Quickstart. Run tests before opening a PR:
+See [README.md](../README.md) Quickstart. Python + FastAPI is the only stack
+(`laravel/` no longer exists). Install, then run both suites before opening a PR —
+two separate invocations, because `tests/parity/` owns its own env and DB:
 
 ```bash
-python -m pytest tests/
+python -m venv .venv && .venv/Scripts/activate   # Windows; source .venv/bin/activate elsewhere
+pip install -r src/requirements.txt -r src/requirements-dev.txt
+
+python -m pytest tests/ --ignore=tests/parity
+python -m pytest tests/parity -q
+python tools/run_gates.py --fast                  # CI gate set (make gates adds real-DB audits)
 ```
 
 ## How to add a query
@@ -31,6 +38,7 @@ python -m pytest tests/
    - `src/app/translations/zh.json`
 2. Reference it in templates as `{{ _t("your.key") }}`.
 3. New UI text must not be hardcoded in templates — i18n is a hard requirement.
+   `tests/test_i18n_catalog_parity.py` fails if the three key sets diverge.
 
 ## How to add a route
 
@@ -43,8 +51,9 @@ python -m pytest tests/
 
 ## How to add a user
 
-Users come only from the `CMT_USERS` environment variable (no in-source
-defaults — see README). There is intentionally no user-management UI.
+Users are seeded only from the `CMT_USERS` environment variable (no in-source
+defaults — see README). The `/users` pages (`admin`, delete is `superadmin`) edit
+and delete existing accounts; they cannot create a login without `CMT_USERS`.
 
 ## Security
 

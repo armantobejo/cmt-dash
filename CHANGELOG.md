@@ -4,6 +4,67 @@ All notable changes to the CMT Dashboard are documented here.
 
 ## [Unreleased]
 
+### Removed
+- **Laravel app deleted — Python + FastAPI is the only supported stack.** The
+  whole `laravel/` tree (178 tracked files), the PHP-coupled cross-app parity
+  tooling (`capture.sh`, `baseline/laravel.json`, `parity_gate.py`,
+  `gen_parity_vectors.py`, `baseline_compare.py`, `make_p3_fixtures.py`,
+  `parity-verification.yml`), the `test-laravel` Makefile target and every PHP
+  step in CI are gone. Docs (README, DEPLOY, AGENTS, docs/) now describe only
+  install / env / sync / run / test / deploy for Python.
+
+### Intentionally dropped (not ported — no surprise work items)
+See [`docs/laravel-port-report.md`](docs/laravel-port-report.md) for the reasoning;
+these are deliberate omissions, not regressions:
+- PHP-only report readers (`CmtQueries::getPerformanceBy*`, `getArReceipts`,
+  `getApPayments`) — unrouted dead code, no Laravel page ever existed.
+- The Laravel `/api/*` route group — it was empty and never existed.
+- Ledger write endpoints + `/ledger/entries` — the PHP handlers returned
+  `{ok:true}` stubs and wrote nothing.
+- Laravel cache/jobs migrations — FastAPI has no queue or cache layer.
+- `app/Parity/*`, `CaptureHarness`, `tests/Parity/Suite/*` and the 20 parity
+  snapshot JSONs — Laravel framework internals (Eloquent, events, policies,
+  validation, notifications, routing).
+- Filament admin panel (`AdminPanelProvider`, `Support/Panel/CmtGuard`, Filament
+  pages) — the panel was never carried over; FastAPI serves plain Jinja2 pages.
+- 4 Filament chrome i18n keys (`Misc`, `Language`, `Theme`, `Light`) — no panel
+  to render them.
+- `AddSecurityHeaders` middleware — never existed; `src/app/middleware.py` sets the
+  same headers.
+- `P5RouteTest` + `ApiSummaryScopeTest` — asserted routes Laravel never had.
+- Cross-app parity gate docs/ADRs (`docs/decisions/laravel-parity-harness.md`,
+  `p5-capture-harness.md`, `p5-parity-diff-contract.md`, `p5-parity-gate.md`,
+  `cross-app-primitive-parity.md`, `filament-view-layer.md`,
+  `003-filament-defaultsort-source-of-truth.md`, `docs/f28-reference-report-pages.md`)
+  — they documented deleted PHP tooling; the F-28 data contract lives in
+  `docs/f-28-listing-reference.md` and `docs/f-28-listing-components-and-state.md`.
+
+### Changed
+- `docs/decisions/dbf-reading.md` (Q-01) is superseded: DBF reading stays in
+  Python (`dbfread` + `tools/sync_db.py`); its sync-behaviour requirements
+  (R1–R10) are retained as the contract.
+- `docs/decisions/f-21-frontend-write-path.md` acceptance criteria rewritten in
+  FastAPI terms (the decision itself is unchanged: `POST /sync` is the only
+  exempt trigger, `tools/sync_db.py` is the sole writer of business tables).
+
+### Known issues (observed on a clean checkout — app code, not docs)
+Documented so the documented commands are not oversold; these are pre-existing
+and belong to the app-code cards, not to this docs change:
+- `python -m pytest tests/ --ignore=tests/parity` → **33 failed, 80 passed,
+  1 skipped, 84 errors**. `python -m pytest tests/parity -q` → **39 passed**.
+- Two Jinja templates are not tracked on `main`: `src/app/templates/macros.html`
+  (imported by `agents.html`, `shippers.html`, `consignees.html`, `accounts.html`)
+  and `src/app/templates/performance.html`. Those pages return 500 and fail
+  their tests (`TemplateNotFound`).
+- The app-suite fixture DB loses its tables partway through the session, so most
+  later tests error with `sqlite3.OperationalError: no such table: …`
+  (`QUOTATION_R`, `AGENT`, `NA`, `INVOICE`, …) — a test-fixture defect.
+- `tools/run_gates.py --fast` reports `pytest parity harness PASSED`,
+  `pytest app suite FAILED`, `PRD scope gate FAILED` (the gate script
+  `tools/check_prd_scope.py` is not in the tree).
+- Running the app itself is fine: `uvicorn app.main:app --app-dir src` serves
+  `/api/health` 200, `/login` 200, `/` 303.
+
 ### Added
 - General Ledger page with chart of accounts and journal entry drill-down
 - Invoice detail page with line items and payment summary

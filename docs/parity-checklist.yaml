@@ -1,16 +1,20 @@
 meta:
-  id: cmt-laravel-parity
-  title: Parity Checklist - CMT Dashboard Laravel Rebuild
+  id: cmt-parity
+  title: Parity Checklist - CMT Dashboard (P5 cross-app parallel run, historical)
   derived_from: PRD.md section 4 (feature parity inventory)
   source_of_truth: src/app/main.py + src/app/queries.py @ feat/system-hardening, 2026-09-22
   comparison_method: side-by-side, same SQLite DBs, per-role login
+  historical: >
+    The cross-app parallel run this checklist plans (Python vs the Laravel rebuild) was
+    cancelled on 2026-12-13 when the Laravel app was deleted; Python + FastAPI is the only
+    stack. The file is kept as the per-role, per-feature step inventory and known-gap list.
+    Every Laravel-side step below is historical.
   schema_gates:
     - tests/parity/fixtures/real_schema.json = committed snapshot of the real data/*.db column sets 
       (tools/dump_real_schema.py); the sync owns these schemas (DBF field metadata), tests must never widen them
     - 'pytest tests/test_schema_gate.py: fixture-vs-DB fidelity, dataset ⊆ production shape, every query fn executes on production
       shape (runs in the plain suite)'
-    - 'laravel/tests/Feature/ProductionSchemaTest.php: same gates for the PHP seed + query layer'
-    - 'tools/audit_production_queries.py + laravel/tools/audit_production_queries.php: every query fn x every branch executed
+    - 'tools/audit_production_queries.py: every query fn x every branch executed
       on COPIES of the real data/*.db, _safe_query un-swallowed (deeper than the default-args gates)'
     - 'python tools/run_gates.py (= make gates): one command running ALL of the above; --fast (= make gates-fast / hosted
       CI) skips the real-DB audits when data/ is absent'
@@ -226,7 +230,7 @@ features:
         roles:
           - staff
         note: 'schema-gate regression (docs/decisions/invoice-container-schema-drift.md). Automated: pytest tests/test_schema_gate.py
-          (production-shape execution of every query fn) + laravel ProductionSchemaTest. A query selecting a column the sync
+          (production-shape execution of every query fn). A query selecting a column the sync
           never creates must fail here, not only in production.'
   F-07:
     name: General Ledger list + detail
@@ -381,8 +385,7 @@ features:
     prd_row: F-21
     steps:
       s1:
-        step: 'route audit: no POST/PUT/DELETE handler writes to business tables (only users/sessions); mirrored audit in
-          the Laravel app'
+        step: 'route audit: no POST/PUT/DELETE handler writes to business tables (only users/sessions)'
         roles:
           - superadmin
   F-22:

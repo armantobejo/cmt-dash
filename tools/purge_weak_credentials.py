@@ -1,7 +1,5 @@
 """Purge legacy weak/default credentials (SC-001).
 
-Port of `php artisan cmt:auth:purge-weak-credentials`.
-
 Report only by default; --delete also drops the matching users and their sessions.
 """
 from __future__ import annotations

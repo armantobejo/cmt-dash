@@ -1,75 +1,106 @@
-# SC-001 Deploy: CMT Auth Weak-Credential Hardening
+# Deploy — CMT Dashboard (Python + FastAPI)
 
-## What changed
+Single deployable unit: the FastAPI app in `src/app/`, image built from
+`src/Dockerfile` (python:3.11-slim, deps pinned in `src/requirements.lock`).
+The DBF → SQLite sync ships as its own one-shot image (`tools/Dockerfile`).
+There is no PHP/Laravel service to deploy.
 
-- `laravel/app/Support/CmtAuth.php`: `createUser()` and `updateUser()` now
-  reject weak/default credentials via `isWeakCredential()` deny list — same
-  list Python `auth.py` uses:
-  - admin: [admin, password, 123456, root, admin123]
-  - superadmin: [superadmin, password, 123456, root, admin123]
-  - root: [root, password, 123456, toor]
-  - plus empty password and username==password
-- `laravel/app/Console/Commands/PurgeWeakCredentials.php` — new Artisan command
-  `cmt:auth:purge-weak-credentials [--delete]` for deploy-time purge of legacy
-  weak DB rows. Defaults to report-only; `--delete` removes accounts.
-- `laravel/bootstrap/app.php` — registered PurgeWeakCredentials in `withCommands`.
-- Tests: `test_create_user_rejects_weak_credential`,
-  `test_update_user_rejects_weak_password`,
-  `test_purge_weak_credentials_command_deletes_weak_accounts` (29 tests, 124 assertions OK).
+## 1. Pre-deploy gates (must be green)
 
-Commit: d33d3a9 (main). Python-side fix already merged at f279d7f.
-
-## Deployment (zero-downtime)
-
-1. **Pre-deploy (staging):** run `php artisan cmt:auth:purge-weak-credentials`
-   (report-only) on staging to see what weak rows exist in the staging DB.
-2. **Deploy merge to main:** GitHub Actions `gates.yml` runs on push to main:
-   PHP unit tests + Python `run_gates.py --fast`. All gates must pass.
-3. **Post-deploy purge (production):** after the Laravel container/image rolls out,
-   run once: `php artisan cmt:auth:purge-weak-credentials --delete`
-   on the production host. This removes legacy weak rows that survived the
-   idempotent seed.
-4. **Post-deploy verification:** run `php -d extension=pdo_sqlite -d extension=sqlite3
-   laravel/vendor/bin/phpunit --filter CmtAuthTest` against the production
-   environment (or the staging mirror) — expect 29 tests, 124 assertions OK.
-
-## Rollback plan
-
-If any post-deploy check fails:
-
-1. **Revert code:** `git revert d33d3a9` (or `git checkout f279d7f -- <files>`)
-   and push to main. CI redeploys the previous version automatically.
-2. **DB state:** The purge command only *deletes* weak rows when `--delete` is
-   passed. If you ran report-only (`cmt:auth:purge-weak-credentials` without
-   `--delete`), nothing changed — no DB rollback needed.
-   If you ran `--delete`, weak accounts were removed. To restore them you must
-   recreate from backup or re-seed from `CMT_USERS` (which now rejects weak
-   entries, so the same weak accounts cannot be re-seeded — only strong ones).
-3. **Feature flag:** none — revert is immediate on next container roll.
-
-## Post-deploy verification checklist
-
-- [ ] CI gates pass on main (gates.yml green)
-- [ ] `cmt:auth:purge-weak-credentials` report-only run shows expected weak rows
-- [ ] `cmt:auth:purge-weak-credentials --delete` run succeeds, deletes only weak accounts
-- [ ] `phpunit --filter CmtAuthTest` green (29 tests / 124 assertions)
-- [ ] Login still works for existing strong-password accounts
-- [ ] Creating a weak account via `/users/new` returns "Weak or default credential"
-- [ ] Changing an account to a weak password via `/users/{id}/edit` returns "Weak or default credential"
-
-## Commands reference
-
+```bash
+python -m pip install -r src/requirements.txt -r src/requirements-dev.txt
+python -m pytest tests/ --ignore=tests/parity   # app suite
+python -m pytest tests/parity -q                # parity baseline harness
+python tools/run_gates.py --fast                # CI gate set (no real DB needed)
+python tools/run_gates.py                       # + real-DB audits, needs data/*.db
 ```
-# Report-only (safe, run anytime)
-php artisan cmt:auth:purge-weak-credentials
 
-# Delete weak accounts (run once post-deploy on production)
-php artisan cmt:auth:purge-weak-credentials --delete
+CI (`.github/workflows/gates.yml`) runs `tools/run_gates.py --fast` on every
+push to `main`/`feat/**` and on pull requests; the nightly scheduled run also
+executes the real-DB audits.
 
-# Run SC-001 test suite
-cd laravel && php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit --filter CmtAuthTest
+## 2. Build and roll out
 
-# Revert everything
-git revert d33d3a9
-git push origin main
+```bash
+# app image
+docker build -f src/Dockerfile -t cmt-dash-dashboard:<rev> .
+
+# or the two-service compose stack (dashboard + one-off sync)
+CMT_USERS=superadmin:<strong-pw>:superadmin docker compose up -d --build
 ```
+
+Required runtime env for the container:
+
+| Var | Value in production |
+|---|---|
+| `DATABASE_URL` | `/data/CMT.db` |
+| `DATA_DIR` | `/data` (per-company SQLite DBs) |
+| `DBF_DIR` | `/data/dbf` (read-only bind of the legacy data) |
+| `CMT_USERS` | seed users `user:pass:role[:company]` — **required** |
+| `CMT_COOKIE_SECURE` | `1` behind TLS |
+
+## 3. Refresh the SQLite data
+
+```bash
+# one-off sync (the compose `sync` service does the same on `up`)
+docker compose run --rm sync
+# or on the host, with the app's own env:
+DBF_DIR=/data/dbf DATA_DIR=/data DATABASE_URL=/data/CMT.db python tools/sync_db.py
+```
+
+Sync wipes and rebuilds every synced table from the DBF field metadata, so a
+schema change in the legacy system lands on the next sync. A failed sync never
+overwrites the live DB (temp file + `os.replace`).
+
+## 4. Post-deploy: purge weak credentials (SC-001)
+
+```bash
+# report only — safe, run first
+DATABASE_URL=/data/CMT.db python tools/purge_weak_credentials.py
+
+# delete the weak accounts and their sessions (run once per upgraded DB)
+DATABASE_URL=/data/CMT.db python tools/purge_weak_credentials.py --delete
+```
+
+`CMT_USERS` seeding writes the strong password you supply; the purge is what
+cleans pre-existing weak rows (`admin:admin`, `username == password`, empty
+passwords). Weak values can never be re-seeded, so `--delete` is irreversible
+unless you restore the DB from backup.
+
+## 5. Post-deploy verification
+
+```bash
+curl -fsS http://127.0.0.1:8000/api/health                       # 200, public
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/login   # 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/        # 303 -> /login
+DATABASE_URL=/data/CMT.db python -m pytest tests/test_weak_credentials.py -q
+```
+
+Checklist:
+
+- [ ] CI gates green on the deployed rev (`gates.yml`)
+- [ ] `/api/health` returns 200
+- [ ] Login works for a strong-password account
+- [ ] `tools/purge_weak_credentials.py` report-only shows the expected weak rows
+- [ ] Login is throttled per (username, IP) — 429 after repeated failures
+- [ ] `POST /sync` (management+) refreshes the DB; `GET /api/sync-status` shows a fresh timestamp
+
+## 6. Rollback
+
+```bash
+git revert <deploy-commit> && git push origin main    # CI rebuilds the previous rev
+docker compose up -d --build                          # or redeploy the previous image tag
+```
+
+Data rollback: the sync is idempotent and rebuilds from `DBF_DIR`, so running
+the previous rev's sync restores the previous schema/data. The purge is the
+only destructive step: after `--delete`, weak accounts must be recreated from
+a DB backup (they cannot be re-seeded).
+
+## 7. Historical note
+
+Deploy steps for the discontinued Laravel build (`php artisan …`, phpunit
+against `laravel/`) no longer apply — that tree was deleted. The PHP-era
+behaviours that still matter (weak-credential purge, F-28 listing columns,
+i18n catalogs) are ported and listed in
+[`docs/laravel-port-report.md`](docs/laravel-port-report.md).

@@ -1,7 +1,7 @@
 # Statement-of-account test defect report
 
 Source: collected failures from `tests/statement/` (statement-of-account). Collected 2026-11-23.
-Scope: Python/FastAPI app under `src/app/`; Laravel app has no statement tests.
+Scope: Python/FastAPI app under `src/app/` (the only stack).
 Interpreter: `python`/`python3` on PATH = 3.14.9 **without pytest**; use `py -3.13` (3.13.7, pytest 9.1.1).
 Status: **collect only — no fixes made.** Test-side defects (test bugs) outnumber app-side defects.
 

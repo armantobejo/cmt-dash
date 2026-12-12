@@ -1,3 +1,7 @@
+> **Historical evidence — 2026-11-24.** This scan targeted the Laravel build,
+> which was deleted on 2026-12-13 (Python + FastAPI is the only stack). Kept as
+> audit evidence; re-run the pentest against the FastAPI build before deployment.
+
 # Security Penetration Test Report
 
 **Generated:** 2026-11-24 06:37:19 UTC

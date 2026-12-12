@@ -94,11 +94,12 @@ The legacy menu presents both labels, yet all four candidate tables (`AR_CONTRA(
 
 ## Cost of a "yes" — the change surface you are approving
 
-1. **The whitelist is duplicated in both codebases by design**, and a half-landed addition is a silent parity break caught (at best) by the P3 byte-compare `tools/compare_sync_dbs.py`:
+1. **The whitelist lives in one place now** (it used to be duplicated across the
+   Python sync and the PHP `SyncService`, and a half-landed addition was a silent
+   parity break caught at best by a byte-compare):
    - `tools/sync_db.py` → `_REQUIRED_TABLES` (line 40; env overrides `SYNC_TABLES` / `SYNC_ALL_TABLES`)
-   - `laravel/app/Support/Dbf/SyncService.php` → `SyncService::DEFAULT_TABLES`, plus the mirror comment in `laravel/config/cmt.php` (`sync_tables`)
 2. **Field signatures are not hand-maintained**: the sync derives each table's columns from the DBF field metadata (`SyncService::createSchema`, and `tools/schema.py` for the `UnifiedShipment` view, which Q-11 does not touch). The durable signature is therefore the committed snapshot `tests/parity/fixtures/real_schema.json`.
-3. **That snapshot must be regenerated in the same change** (`python tools/dump_real_schema.py`), or the schema gates — `tests/test_schema_gate.py` and `laravel/tests/Feature/ProductionSchemaTest.php` — fail for the right reason and block the PR. The snapshot diff *is* the re-baseline review; read it.
+3. **That snapshot must be regenerated in the same change** (`python tools/dump_real_schema.py`), or the schema gate — `tests/test_schema_gate.py` — fails for the right reason and blocks the PR. The snapshot diff *is* the re-baseline review; read it.
 4. **No queries, pages or write paths in this decision.** Each accepted tier spawns its own follow-up todo, per the accepted subset below.
 
 ## Sign-off (owner) — record your answer here, once

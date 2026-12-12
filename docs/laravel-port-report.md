@@ -1,4 +1,9 @@
-# Laravel → FastAPI port report
+# Laravel → FastAPI port report (historical)
+
+> **Historical — 2026-12-13.** The Laravel app was deleted; Python + FastAPI is
+> the only supported stack. This report records what the PHP build did that was
+> carried over, and what was intentionally dropped. It is the reference for
+> "why is feature X not here?" questions — see also `CHANGELOG.md`.
 
 Scope: every row marked `missing` or `partial` in the parity tables of
 `docs/laravel-removal-inventory.md` (§3), plus the `n/a` rows that could be

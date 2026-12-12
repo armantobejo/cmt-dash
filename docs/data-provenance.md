@@ -69,7 +69,7 @@
 
 4. **OPRCOST_R orphan policy** — 66 parent keys in CMT with no `OPRCOST` row (identical across 5 companies). Tier D in Q-11 (`q11-second-layer-ingest-brief.md:93`). Affects A/P aging if that report lands.
 
-5. **Schema snapshot** — `tests/parity/fixtures/real_schema.json` must be regenerated (`python tools/dump_real_schema.py`) when second-layer tables are added; schema gates (`tests/test_schema_gate.py`, Laravel `ProductionSchemaTest.php`) will fail otherwise.
+5. **Schema snapshot** — `tests/parity/fixtures/real_schema.json` must be regenerated (`python tools/dump_real_schema.py`) when second-layer tables are added; the schema gate (`tests/test_schema_gate.py`) will fail otherwise.
 
 ---
 

@@ -1,3 +1,7 @@
+> **Historical evidence — 2026-11-22.** This scan targeted the Laravel build,
+> which was deleted on 2026-12-13 (Python + FastAPI is the only stack). Kept as
+> audit evidence; re-run the pentest against the FastAPI build before deployment.
+
 # SC-001 — Laravel re-check & Strix retry (2026-11-22)
 
 ## 1. Target

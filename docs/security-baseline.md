@@ -1,7 +1,7 @@
 # Security Baseline — CMT Dashboard
 
 **Status**: HARDENED — findings F1–F8 resolved (T002, T010–T015, T045, YAGNI cut #6).
-**Strix pentest**: RUN 2026-11-25 against the Laravel build (commit `64cf455`) — **0 Critical, 0 High**; 3 Medium + KG-1 remediated in `01aa2e8`. See `docs/security/sc-001-run-2026-11-25.md`.
+**Strix pentest**: RUN 2026-11-25 against the since-deleted Laravel build (commit `64cf455`) — **0 Critical, 0 High**; 3 Medium + KG-1 remediated in `01aa2e8`. Historical evidence; re-run against the FastAPI build before live deployment. See `docs/security/sc-001-run-2026-11-25.md`.
 **Next action**: SC-001 severity criterion cleared; re-run Strix before live cutover to confirm remediation.
 
 ---
@@ -50,9 +50,9 @@ reproducible builds.
 - [x] T043: Security-baseline refresh — this edit.
 - [x] T046 (retry): Strix authenticated pentest — **DONE 2026-11-25 vs `http://127.0.0.1:8091` (commit `64cf455`)**: LLM relay restored (`ai.pro.my.id` via `:8099` proxy); 951 LLM turns, 55 surfaces. **0 Critical, 0 High.** Three Medium reported and independently reproduced. Default credentials now REJECTED. See `docs/security/sc-001-run-2026-11-25.md`; raw run in `laravel/strix_runs/host-docker-internal-8091_24ec/`.
 - [x] SC-001 Medium disposition — **FIXED in commit `01aa2e8`**, verified against the live Laravel build on `http://127.0.0.1:8091`:
-  - `vuln-0001` IP-keyed login throttle → cross-account lockout (CWE-307) — per-`(lowercase(username), ip)` bucket + IP-wide 60/min backstop in `AppServiceProvider::boot()`. `throttle_poc.py`: 5 failures against distinct usernames followed by a valid login returns 200, not 429.
-  - `vuln-0002` open redirect / Host-header injection on `/set-db`, `/set-lang` (CWE-601) — `SetDbController::switchResponse()` now returns `new RedirectResponse('/', 303)`; `Referer: https://evil.example/phish` and `Host: evil.example` both yield `Location: /`.
-  - `vuln-0003` unauthenticated cross-site `cmt_db` tenant switch, no CSRF token or role gate (CWE-639) — both routes removed from `validateCsrfTokens(except:)`; `@csrf` present in both switcher forms; no-token POST returns 419. Values remain whitelisted by `CompanyDbManager::isValidName()`; routes stay public for KG-3.
-  - KG-1: `/shipments/detail` cross-tenant read — `DashboardController::shipmentDetail()` now applies the same `customerCompany` guard as `invoiceDetail()`. Customer `Trisco` requesting a foreign shipment ref returns 303; own ref returns 200. Recorded as a **parity decision** in `docs/decisions/p5-parity-diff-contract.md` (KG-1 retired from `known_gaps` → `fixed_bugs`), not a security acceptance.
+  - `vuln-0001` IP-keyed login throttle → cross-account lockout (CWE-307) — per-`(lowercase(username), ip)` bucket + IP-wide 60/min backstop in the FastAPI app's `_check_login_rate_limit` (`src/app/main.py`). `throttle_poc.py`: 5 failures against distinct usernames followed by a valid login returns 200, not 429.
+  - `vuln-0002` open redirect / Host-header injection on `/set-db`, `/set-lang` (CWE-601) — both handlers now return `RedirectResponse('/', 303)`; `Referer: https://evil.example/phish` and `Host: evil.example` both yield `Location: /`.
+  - `vuln-0003` unauthenticated cross-site `cmt_db` tenant switch, no CSRF token or role gate (CWE-639) — both switcher routes reject a tokenless POST (403); values remain whitelisted by the company-DB name check in `src/app/db.py`; routes stay public for KG-3.
+  - KG-1: `/shipments/detail` cross-tenant read — the route now applies the same `customer_company` guard as `/invoices/detail`. Customer `Trisco` requesting a foreign shipment ref is bounced; own ref returns 200. Recorded as a **non-goal decision**: the guard is a partial mitigation (substring match, not a query filter), tracked in `docs/information_architecture.md` §5.1.
   - Verification: `python sc001_verify.py http://127.0.0.1:8091 '<pw>'` exits 0; `sc001_remediation_check.py` (workspace `t_0e9c77a7`) all six checks PASS; `CompanyDbSwitcherTest` 12/12. Re-run Strix before live cutover to confirm remediation.
 

@@ -1,10 +1,21 @@
-# PRD — CMT Dashboard: Laravel Rebuild
+# PRD — CMT Dashboard (historical: Laravel rebuild)
+
+> **Superseded in part — 2026-12-13.** The Laravel rebuild this PRD plans was
+> **discontinued**. Python + FastAPI is the only supported stack: there is no
+> PHP/Blade/Filament code left in the repo. This document is kept as the
+> historical requirements record — feature IDs (F-xx), non-goals and the
+> read-only product law still hold; every Laravel/Blade/PHP plan, phase plan
+> (P2b/P3/P4/P5/P6) and PHP snippet below does **not**. For the live state see
+> [`README.md`](README.md), [`docs/laravel-port-report.md`](docs/laravel-port-report.md)
+> (what was carried over, what was dropped) and
+> [`docs/decisions/f-21-frontend-write-path.md`](docs/decisions/f-21-frontend-write-path.md)
+> (the write-path decision, still in force).
 
 | | |
 |---|---|
-| **Status** | Approved for planning — 2026-09-22 |
+| **Status** | Approved for planning — 2026-09-22; Laravel rebuild cancelled 2026-12-13 |
 | **Product** | CMT logistics dashboard (read-only over legacy FoxPro DBF) |
-| **Rebuild decisions** | Laravel rebuild · full feature parity · Blade + Bootstrap + SQLite · parallel run → cutover (owner decisions, 2026-09-22) |
+| **Rebuild decisions** | ~~Laravel rebuild~~ · full feature parity · Python + FastAPI · read-only over synced SQLite (owner decision, 2026-12-13) |
 
 **Related documents** (sources of truth that this PRD defers to, does not replace):
 [`DESIGN.md`](DESIGN.md) — UI law · [`docs/srs.md`](docs/srs.md) — hardening requirements ·
@@ -373,24 +384,31 @@ INSERT/UPDATE/DELETE statements.
 - `POST /sync` is an **operational control** (management triggers a refresh), not a data-entry
   form. Classifying it as a "business write" would forbid the manual refresh capability that
   F-14 explicitly requires.
-- The `filament-view-layer.md` decision record (§5) codifies: "Read-only guarantee (F-21). Business
-  tables are sync-owned; converted pages expose read-only tables only. No mutations, no Filament
-  actions that write business data." The converted Invoices page (F-07) is a Filament **Page** with
-  a read-only table, no Resource, no actions — this is the pattern for all §3.2 report pages.
+- The read-only guarantee is codified in
+  [`docs/decisions/f-21-frontend-write-path.md`](docs/decisions/f-21-frontend-write-path.md):
+  business tables are sync-owned; every page exposes read-only tables only, with no
+  mutation forms.
 
-**Acceptance criteria** (testable, enforced in parity + lint):
-1. **No business-data forms**: `grep -r "method=POST\|method=\"post\"" resources/views/ --include="*.blade.php` returns only `/login`, `/logout`, `/users/*`, `/set-lang`, `/set-db`, `/sync`. Zero POST forms targeting business tables.
-2. **`/sync` request body is empty of business data**: the route handler reads only auth/session; no Eloquent/model mass-assignment, no `request()->all()` on business fields.
-3. **All business writes route through `dbf:sync` / `SyncService`**: static analysis (`grep -r "INSERT\|UPDATE\|DELETE" app/ --include="*.php" | grep -v "users\|sessions\|cache\|jobs\|SyncService\|DbfSync"`) returns zero hits on business tables.
-4. **Filament business pages are read-only**: every converted §3.2 page uses a `Page` class with `records()` hook, no `FilamentResource`, no `Action` that mutates business data. Parity test asserts no mutating action routes registered.
-5. **Parity test captures `/sync` POST**: F-17 parity test records status + JSON response of `POST /sync` against the Python baseline, enforcing trigger parity.
+**Acceptance criteria** (testable, enforced in parity + lint — FastAPI form):
+1. **No business-data forms**: the only `method="post"` forms in `src/app/templates/`
+   target `/login`, `/logout`, `/users/*`, `/set-lang`, `/set-db`, `/sync`. Zero POST
+   forms targeting business tables.
+2. **`/sync` request body is empty of business data**: the handler reads only
+   auth/session; no business field is read from the form or query string.
+3. **All business writes route through `tools/sync_db.py`**: static analysis
+   (`grep -rE "INSERT|UPDATE|DELETE" src/app/ | grep -v "users|sessions"`) returns
+   zero hits on business tables.
+4. **Every page is read-only**: no route in `src/app/main.py` writes business tables;
+   handlers call the `get_*` functions in `src/app/queries.py` only.
+5. **Parity test captures `/sync` POST**: `tests/parity/` records status + JSON
+   response of `POST /sync`, enforcing trigger parity.
 
 **Rejected alternatives**:
 | Alternative | Why rejected |
 |---|---|
 | Treat `POST /sync` as a business write path (no exemption) | Violates F-21 as written; removes the manual sync trigger (F-14) that management requires; sync is an operational batch job, not user data entry. |
 | Move sync to background cron only (no frontend trigger) | F-14 explicitly requires a manual sync trigger for management+; owner expects on-demand refresh. |
-| Add Filament Resources with forms for business tables | Contradicts `filament-view-layer.md` decision (read-only, no forms), violates F-21, adds write surface where none exists in the Python app. |
+| Add write forms for business tables | Contradicts the read-only product law (§1.3), violates F-21, adds write surface where none exists in the Python app. |
 | Exempt all authenticated POST endpoints | Over-broad; `/users/*` are auth administration (explicitly allowed), `/set-lang` and `/set-db` are cookie setters (no DB write). Only `/sync` is the operational trigger. |
 
 ---
@@ -469,26 +487,28 @@ Evidence is per-commit on `feat/system-hardening` (P0–P2 @ `39655ed`…`7fa6fa
 | P2b2 — Quality & APIs | **Partial** | Data Quality page complete: `P4DataQualityTest` (13) + `CmtAnomalies` on the shared spec-table construction (`efaf784`) | health/summary/sync-status APIs, custom 404, structured logging |
 | P3 — Sync | **Complete** | `P3SyncTest` (9): atomic swap incl. Windows locked-target fallback, users/sessions preservation, JSON events, per-company discovery; `tools/compare_sync_dbs.py` byte-compare vs the Python sync; `DBF_SYNC_BACKEND=python` escape hatch contract-tested | Re-run the byte-compare on real-tree sync changes (fixtures kept small for suite speed) |
 | P4 — Hardening parity | **Mostly complete** | `composer audit` 0 advisories (verified 2026-09-23); `ProductionSchemaTest` (5) + `CrossAppVectorsTest` (15) + production audit (200 calls × 5 real DBs, rollup==detail reconciliation); schema gates (`tests/test_schema_gate.py`) | RBAC sweep closed 2026-09-23: the temporary unguarded `/p0-status` surface was removed (Python has no equivalent route — defect-for-defect parity), its 5 resolver tests rewired middleware-direct; only public GET remaining is `/login`. A distinct i18n key-coverage sweep has not been run |
-| P5 — Parallel run | **Setup ready** | Python baseline harness + committed `python.json` (10 captures); `tools/compare_parity.py` + mechanical exit-0 contract (`docs/decisions/p5-parity-diff-contract.md`); gates pipeline `python tools/run_gates.py` (Makefile + hosted CI, nightly full run) | Laravel capture harness (emits the Laravel-side capture JSON) not yet implemented; `laravel/storage/app/private` is gitignored, so the contract doc's committed-capture path needs a committed location decided first |
-| P6 — Cutover | Not started | — | Blocked on P5 parity + SC-001 pentest |
+| P5 — Parallel run | **Cancelled** | The cross-app parallel run died with Laravel; the Python-only parity baseline harness remains (`pytest tests/parity`, 39 tests) | — |
+| P6 — Cutover | **Moot** | FastAPI is the only supported stack — nothing to cut over to | — |
 
 Gates added since this PRD was written (now part of the definition of done):
-**schema-drift gates** (committed `tests/parity/fixtures/real_schema.json` snapshot of the five real company DBs, enforced by `tests/test_schema_gate.py` + `laravel/tests/Feature/ProductionSchemaTest.php`), **production query audits** (every query fn × every branch on copies of the real DBs, `_safe_query`/`safeQuery` un-swallowed, rollup==detail reconciliation — origin: the CONTAINERN and bad_date GLOB incidents, `docs/decisions/invoice-container-schema-drift.md`), and **`tools/run_gates.py`** running all of it in one command. See `docs/parity-checklist.yaml` `meta.schema_gates`.
+**schema-drift gates** (committed `tests/parity/fixtures/real_schema.json` snapshot of
+the five real company DBs, enforced by `tests/test_schema_gate.py`), **production query
+audits** (every query fn × every branch on copies of the real DBs, rollup==detail
+reconciliation — origin: the CONTAINERN and bad_date GLOB incidents,
+`docs/decisions/invoice-container-schema-drift.md`), and **`tools/run_gates.py`**
+running all of it in one command. See `docs/parity-checklist.yaml` `meta.schema_gates`.
 
-### Parallel-run setup
+### Parity verification (as it stands, Python-only)
 
-- Both apps read the same `data/*.db` files. During parallel run the Python app is treated as
-  a read-only comparison target: no logins, no writes — only the Laravel app writes `users`/`sessions`.
-- Sessions are NOT shared across the two apps — users log in per app during comparison.
-- Compare outputs per route per role: same rows, same order, same totals, same role gates.
-- Any parity bug → fix in Laravel, re-run comparison, log to the parity checklist.
+- The parity harness is a standalone pytest run against the app: `pytest tests/parity -q`
+  (`tests/parity/` seeds its own dataset and is excluded from a plain `tests/` run).
+- `tools/run_gates.py` wires the harness, the schema gates and the production audits
+  into one gate set (`--fast` skips the real-DB audits, as hosted CI does).
+- There is no second application to compare against: the cross-app capture/diff tooling
+  was deleted with Laravel (see `docs/laravel-port-report.md`).
 - **Verification is tracked in [`docs/parity-checklist.yaml`](docs/parity-checklist.yaml)** —
-  the machine-readable, per-role step list for P5 (19 features, 60 steps, role × feature
-  coverage matrix, and the known gaps to reproduce defect-for-defect).
-- **The P5 gate is mechanical**: the Laravel side emits a structurally identical capture JSON
-  (spec: [`docs/decisions/p5-parity-diff-contract.md`](docs/decisions/p5-parity-diff-contract.md))
-  and `python tools/compare_parity.py <laravel.json>` exits 0 only on parity with the Python
-  baseline.
+  the machine-readable per-role, per-feature step list (19 features, 60 steps, role ×
+  feature coverage matrix, known gaps reproduced defect-for-defect).
 
 ---
 
