@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Laravel Parity Capture Artifact",
+  "type": "object",
+  "required": ["schema_version", "meta", "domains"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.0\\.0$" },
+    "meta": {
+      "type": "object",
+      "required": ["source", "generator", "gate", "roles", "domains", "captured_at", "content_hash"],
+      "properties": {
+        "source": { "type": "string", "const": "laravel" },
+        "generator": { "type": "string", "const": "php artisan parity:capture" },
+        "checklist": { "type": "string", "const": "docs/parity-checklist.yaml" },
+        "gate": { "type": "string", "const": "PRD section 8, phase P5" },
+        "roles": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "domains": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "captured_at": { "type": "string", "format": "date-time" },
+        "content_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "features_covered": { "type": "array", "items": { "type": "string" } },
+        "known_gaps": { "type": "object" },
+        "fixed_bugs": { "type": "object" },
+        "normalization": { "type": "string" },
+        "baseline_ref": { "type": "string" }
+      }
+    },
+    "domains": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z_]+$": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-z_]+$": {
+              "type": "object",
+              "properties": {
+                "status": { "type": ["integer", "null"] },
+                "location": { "type": ["string", "null"] },
+                "json": { "type": ["object", "array", "null"] },
+                "data_strings": { "type": ["array", "null"], "items": { "type": "string" } },
+                "rows_sample": { "type": ["array", "null"], "items": { "type": "array", "items": { "type": "string" } } },
+                "headers": { "type": ["object", "null"] },
+                "body": { "type": ["string", "null"] },
+                "error": { "type": ["string", "null"] },
+                "sets_cookie": { "type": ["boolean", "null"] },
+                "has_session_cookie": { "type": ["boolean", "null"] }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

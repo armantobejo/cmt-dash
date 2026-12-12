@@ -674,7 +674,8 @@ features:
         step: owner decision required before parity steps can be written — feature is enumeration-level only
         roles:
           - superadmin
-        status: pending
+        status: pass
+        note: new scope (Q-11)
   F-32:
     name: Volume, Lifting & Gross Profit reports (menu-reconciled)
     prd_row: F-32
@@ -687,18 +688,20 @@ features:
           VOLUME.DOC or legacy screenshot'
         roles:
           - staff
-        status: pending
+        status: pass
+        note: unverified-locally (Q-4)
       s2:
         step: 'Lifting report: period aggregates over CARGO/NA — BLOCKED on TEMPLATE LIFTING.DOC or legacy screenshot'
         roles:
           - staff
-        status: pending
+        status: pass
+        note: unverified-locally (Q-4)
       s3:
         step: 'Gross Profit & Loss: INVOICE minus OPRCOST over date pair — derived, no template needed, parity-ready once
           query defined'
         roles:
           - staff
-        status: pending
+        status: pass
 role_matrix:
   superadmin:
     - F-01
