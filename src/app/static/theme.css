@@ -33,6 +33,12 @@
     --color-warning-subtle: color-mix(in srgb, var(--color-warning) 16%, var(--color-surface));
     --color-danger-subtle: color-mix(in srgb, var(--color-danger) 16%, var(--color-surface));
     --color-secondary-subtle: var(--color-surface-subtle);
+    /* Text on the tinted backgrounds above: lighten the hue toward white so the
+       pair clears 4.5:1 at badge size (12px/700 = normal text) */
+    --color-success-on-subtle: color-mix(in srgb, #fff 30%, var(--color-success));
+    --color-info-on-subtle: color-mix(in srgb, #fff 30%, var(--color-info));
+    --color-warning-on-subtle: color-mix(in srgb, #fff 30%, var(--color-warning));
+    --color-danger-on-subtle: color-mix(in srgb, #fff 30%, var(--color-danger));
 
     /* Shipment kinds — badges and chart series only, never text/backgrounds */
     --color-import: #6a5fc1;
@@ -350,10 +356,10 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     box-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
 }
 /* Module + status badges: -subtle background with matching text, both themes */
-.badge.bg-success, .badge-success-subtle { background: var(--color-success-subtle); color: var(--color-success); }
-.badge.bg-info, .badge-info-subtle { background: var(--color-info-subtle); color: var(--color-info); }
-.badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle); color: var(--color-warning); }
-.badge.bg-danger, .badge-danger-subtle { background: var(--color-danger-subtle); color: var(--color-danger); }
+.badge.bg-success, .badge-success-subtle { background: var(--color-success-subtle); color: var(--color-success-on-subtle); }
+.badge.bg-info, .badge-info-subtle { background: var(--color-info-subtle); color: var(--color-info-on-subtle); }
+.badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle); color: var(--color-warning-on-subtle); }
+.badge.bg-danger, .badge-danger-subtle { background: var(--color-danger-subtle); color: var(--color-danger-on-subtle); }
 .badge.bg-secondary, .badge-secondary-subtle { background: var(--color-secondary-subtle); color: var(--color-text-muted); }
 
 /* ── ALERTS ────────────────────────────────────────────────────────────── */
@@ -364,10 +370,10 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     background: var(--color-surface-subtle);
     color: var(--color-text);
 }
-.alert-danger { background: var(--color-danger-subtle); color: var(--color-danger); border-color: var(--color-danger); }
-.alert-success { background: var(--color-success-subtle); color: var(--color-success); border-color: var(--color-success); }
-.alert-warning { background: var(--color-warning-subtle); color: var(--color-warning); border-color: var(--color-warning); }
-.alert-info { background: var(--color-info-subtle); color: var(--color-info); border-color: var(--color-info); }
+.alert-danger { background: var(--color-danger-subtle); color: var(--color-danger-on-subtle); border-color: var(--color-danger); }
+.alert-success { background: var(--color-success-subtle); color: var(--color-success-on-subtle); border-color: var(--color-success); }
+.alert-warning { background: var(--color-warning-subtle); color: var(--color-warning-on-subtle); border-color: var(--color-warning); }
+.alert-info { background: var(--color-info-subtle); color: var(--color-info-on-subtle); border-color: var(--color-info); }
 .alert a { color: inherit; text-decoration: underline; }
 
 /* ── PAGINATION ────────────────────────────────────────────────────────── */
@@ -715,6 +721,12 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     --color-warning-subtle: color-mix(in srgb, var(--color-warning) 18%, #fff);
     --color-danger-subtle: color-mix(in srgb, var(--color-danger) 12%, #fff);
     --color-secondary-subtle: var(--color-surface-subtle);
+    /* Darken the hue toward black: light-tinted badges need dark text, not the
+       saturated dark-theme hue (DESIGN.md §Colors — light re-derives, never reuses) */
+    --color-success-on-subtle: color-mix(in srgb, #000 60%, var(--color-success));
+    --color-info-on-subtle: color-mix(in srgb, #000 60%, var(--color-info));
+    --color-warning-on-subtle: color-mix(in srgb, #000 60%, var(--color-warning));
+    --color-danger-on-subtle: color-mix(in srgb, #000 60%, var(--color-danger));
 }
 
 /* ── PRINT ──────────────────────────────────────────────────────────────── */
