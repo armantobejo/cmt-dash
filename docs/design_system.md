@@ -7,15 +7,14 @@ This document describes the existing visual and interaction design elements. The
 
 ## 1. Color Palette (dark-first)
 
-Dark is the default; a light theme exists for projector/print moments and re-derives badge colors rather than reusing dark values. Tokens as declared in `DESIGN.md` (page background comes from `theme.css`; `DESIGN.md` does not tokenise it):
+Dark is the default; a light theme exists for projector/print moments and re-derives badge colors rather than reusing dark values, inheriting CoreUI's own light values through `--cui-*` for surfaces/text/borders. Tokens as declared in `DESIGN.md`; the page background is the `surface` token (CoreUI's `--cui-body-bg`) and has no separate token:
 
 - **Primary**: `#5856d6` (links, active nav, focus rings)
 - **Accent**: `#6a5fc1`
 - **On-primary**: `#ffffff`
-- **Surface**: `#212631` (card backgrounds)
+- **Surface**: `#212631` (card backgrounds **and** the page background, per `DESIGN.md` §Decisions Log 2026-12-13)
 - **Surface raised**: `#323a49`
 - **Surface subtle**: `#2a303d`
-- **Background**: `#181b1e` (page background)
 - **Text**: `rgba(255, 255, 255, 0.87)` (primary text)
 - **Text muted**: `rgba(255, 255, 255, 0.6)` (labels, subtitles)
 - **Text faint**: `rgba(255, 255, 255, 0.38)`
