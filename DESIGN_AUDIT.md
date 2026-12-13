@@ -134,8 +134,8 @@ file plus ten inline `style=` colours.
 ## 8. Open questions (do not guess these)
 
 1. **Scope split.** Does `DESIGN.md` govern both surfaces — the Flask/Jinja CoreUI app (`src/app`) and the Laravel Blade/Filament port (`laravel/`)? `DESIGN.md` only names CoreUI+Bootstrap patterns; `laravel/public/css/cmt/filament-tokens.css:1-6` declares DESIGN.md binding for Filament. The two diffs are independent; confirm both are in scope before step 5.
-2. **Page background.** `DESIGN.md` does not tokenise the page/body background. `docs/design_system.md:10,18` asserts `#181b1e` is the page background and that it "comes from `theme.css`" — but `theme.css` contains no such value (it paints white via `--brut-paper`). Need the authoritative value, and whether a `--color-background` token may be added.
-3. **Light theme values.** `DESIGN.md:90` says light exists and must re-derive badge colours, but the frontmatter declares dark values only. Approve derivation (`color-mix` against a light surface) or supply the light palette.
+2. **Page background.** `DESIGN.md` does not tokenise the page/body background. `docs/design_system.md:10,18` asserts `#181b1e` is the page background and that it "comes from `theme.css`" — but `theme.css` contains no such value (it paints white via `--brut-paper`). Need the authoritative value, and whether a `--color-background` token may be added. **Answered 2026-12-13:** the page background is `surface` (`#212631`, CoreUI's `--cui-body-bg`); no separate token — see §Deferred 2 and `DESIGN.md` §Decisions Log.
+3. **Light theme values.** `DESIGN.md:90` says light exists and must re-derive badge colours, but the frontmatter declares dark values only. Approve derivation (`color-mix` against a light surface) or supply the light palette. **Answered 2026-12-13:** light inherits CoreUI's light `--cui-*` values and only re-derives badge/`-subtle` pairs — see §Deferred 3 and `DESIGN.md` §Decisions Log.
 4. **Trend chart.** `DESIGN.md:91` reserves shipment hues for "the trend chart series", but no chart exists anywhere — `sales.html:60-95` renders the monthly trend as a table, and there is no `canvas`/chart vendor in the repo. Drop the chart requirement, or is a chart expected?
 5. **Company selector chip.** `DESIGN.md:108` calls it a `full`-radius pill; the element is `base.html:132-135` (a `btn` dropdown toggle). Confirm the chip is that button and not a new component.
 6. **Module badges (INV/OPR/AP/AR/BYR).** No module badge renders in either UI today. Is this charting an existing component (then where?), or a component to build?
@@ -211,13 +211,19 @@ Items below were skipped, not guessed at.
    CoreUI/Bootstrap patterns and the two surfaces need independent diffs; the audit
    gates step 5 on Q1 being answered. Filament tokens, `layouts/cmt.blade.php`, the
    Blade stat colours and `app.css` still describe the previous system.
-2. **Q2 — page background is not tokenised.** `DESIGN.md` defines surfaces but no
-   page background; `body` now paints `--color-surface` (#212631) rather than the
-   `#181b1e` that `docs/design_system.md` claims came from `theme.css`. Needs one
-   authoritative value before it becomes a token.
-3. **Q3 — light-theme surface values are approximations.** `DESIGN.md` only gives
-   dark values and says light must re-derive badge colours; the light block derives
-   surfaces/text neutrals (#f4f5f7 family) by hand. Design sign-off needed.
+2. **Q2 — page background.** `DESIGN.md` does not tokenise a separate page
+   background, and does not need to: the page paints `--color-surface`
+   (#212631), which is CoreUI's own `--cui-body-bg` in dark (`#212631`) and
+   `#fff` in light. `docs/design_system.md`'s `#181b1e` was never in
+   `theme.css` nor in CoreUI dark and is corrected. Recorded as a `DESIGN.md`
+   §Decisions Log row (2026-12-13).
+3. **Q3 — light-theme surface values.** Resolved without a hand-picked palette:
+   the light block maps the surface/text/border tokens onto CoreUI's own light
+   variables (`--cui-body-bg`, `--cui-secondary-bg`, `--cui-tertiary-bg`,
+   `--cui-body-color`, `--cui-secondary-color`, `--cui-tertiary-color`, `--cui-border-color`,
+   `--cui-border-color-translucent`) and only re-derives the badge/`-subtle`
+   pairs, per §Colors:90. Recorded as a `DESIGN.md` §Decisions Log row
+   (2026-12-13).
 4. **Q4 — trend chart.** `DESIGN.md` reserves shipment hues for a chart series that
    does not exist (the monthly trend is a table). Building one is a feature, not a
    design adjustment.

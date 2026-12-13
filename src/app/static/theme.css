@@ -98,6 +98,9 @@ body {
     font-size: 1rem;
     line-height: 1.5;
     color: var(--color-text);
+    /* The page background is the surface token — it mirrors CoreUI's
+       --cui-body-bg in both themes, so no separate page-background token
+       exists (DESIGN.md §Decisions Log 2026-12-13). */
     background: var(--color-surface);
     margin: 0;
 }
@@ -734,24 +737,27 @@ a:hover { color: var(--color-link); text-decoration: underline; }
 }
 
 /* ── LIGHT THEME ────────────────────────────────────────────────────────── */
-/* Light exists for projector/print moments; it re-derives badge and subtle
-   pairs instead of reusing dark values (DESIGN.md §Colors). */
+/* Light exists for projector/print moments. It inherits CoreUI's own light
+   values through the --cui-* variables instead of a hand-picked palette
+   (DESIGN.md §Decisions Log 2026-12-13); only the badge/subtle pairs are
+   re-derived, as §Colors requires. */
 [data-coreui-theme="light"] {
     /* Light surface is bright enough for the untinted brand purple: 5.18:1, so
        links go back to #5856d6 here (the dark tint would drop to 2.97:1). */
     --color-link: var(--color-primary);
-    --color-surface: #f4f5f7;
-    --color-surface-raised: #ffffff;
-    --color-surface-subtle: #e9ebef;
-    --color-text: rgba(0, 0, 0, 0.87);
-    --color-text-muted: rgba(0, 0, 0, 0.6);
-    --color-text-faint: rgba(0, 0, 0, 0.38);
-    --color-border: #d3d7de;
-    --color-border-subtle: rgba(0, 0, 0, 0.1);
-    --color-success-subtle: color-mix(in srgb, var(--color-success) 12%, #fff);
-    --color-info-subtle: color-mix(in srgb, var(--color-info) 12%, #fff);
-    --color-warning-subtle: color-mix(in srgb, var(--color-warning) 18%, #fff);
-    --color-danger-subtle: color-mix(in srgb, var(--color-danger) 12%, #fff);
+    --color-surface: var(--cui-body-bg);
+    --color-surface-raised: var(--cui-secondary-bg);
+    --color-surface-subtle: var(--cui-tertiary-bg);
+    --color-text: var(--cui-body-color);
+    --color-text-muted: var(--cui-secondary-color);
+    --color-text-faint: var(--cui-tertiary-color);
+    --color-border: var(--cui-border-color);
+    --color-border-subtle: var(--cui-border-color-translucent);
+    --color-success-subtle: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+    --color-info-subtle: color-mix(in srgb, var(--color-info) 12%, var(--color-surface));
+    --color-warning-subtle: color-mix(in srgb, var(--color-warning) 18%, var(--color-surface));
+    --color-danger-subtle: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+
     --color-secondary-subtle: var(--color-surface-subtle);
     /* Darken the hue toward black: light-tinted badges need dark text, not the
        saturated dark-theme hue (DESIGN.md §Colors — light re-derives, never reuses) */
