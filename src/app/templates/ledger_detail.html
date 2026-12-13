@@ -5,12 +5,12 @@
     {%- if ccy in ('RP', 'IDR', 'RP.') -%}
         {{ row.JUMLAH|money('idr') }}
     {%- else -%}
-        {{ row.JUMLAH|money }} <span class="text-body-secondary small">@{{ row.EXRATE|int }}</span>
+        {{ row.JUMLAH|money('usd') }} <span class="text-body-secondary small">@{{ row.EXRATE|int }}</span>
     {%- endif -%}
 {%- endmacro %}
 
 {% macro amt(usd, idr) -%}
-    {% if usd is none and idr is none %}-{% else %}{% if usd is not none %}{{ usd|money }}{% else %}{{ idr|money('idr') }}{% endif %}{% endif %}
+    {% if usd is none and idr is none %}-{% else %}{% if usd is not none %}{{ usd|money('usd') }}{% else %}{{ idr|money('idr') }}{% endif %}{% endif %}
 {%- endmacro %}
 
 {% block content %}
