@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 CSS = Path(__file__).resolve().parent.parent / "src/app/static/theme.css"
+# theme.css's light block maps onto CoreUI's own --cui-* names; those live here.
+COREUI = Path(__file__).resolve().parent.parent / "src/app/static/coreui/css/coreui.min.css"
 MIN_RATIO = 4.5
 
 HEX = re.compile(r"#([0-9a-fA-F]{3,8})")
@@ -47,6 +49,20 @@ def hex_rgb(text):
     return tuple(int(v[i : i + 2], 16) for i in (0, 2, 4))
 
 
+def coreui_light():
+    """CoreUI's light values — the `:root,[data-coreui-theme=light]` block."""
+    css = COREUI.read_text(encoding="utf-8")
+    m = re.search(r":root\s*,[^{]*\{(.*?)\}", css, re.S)
+    if not m:
+        raise ValueError(f"no :root block in {COREUI}")
+    out = {}
+    for decl in m.group(1).split(";"):
+        k, _, v = decl.partition(":")
+        if k.strip().startswith("--cui-"):
+            out[k.strip()] = " ".join(v.split())
+    return out
+
+
 def blocks(css):
     """Split the two theme scopes into {token: raw value} maps."""
     def grab(selector):
@@ -63,6 +79,7 @@ def blocks(css):
 
     dark = grab(":root")
     light = dict(dark)
+    light.update(coreui_light())
     light.update(grab('[data-coreui-theme="light"]'))
     return dark, light
 
