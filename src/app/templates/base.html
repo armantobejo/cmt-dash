@@ -131,7 +131,7 @@
                         {% if available_dbs | length > 1 %}
                         <div class="dropdown">
                             <button class="btn btn-sm btn-outline-info dropdown-toggle" type="button" data-coreui-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-database me-1"></i>{{ active_db_name }}
+                                <i class="bi bi-database me-1"></i><span class="db-stem">{{ active_db_name }}</span>
                            </button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 {% for db in available_dbs %}
