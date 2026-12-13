@@ -50,6 +50,15 @@
     --color-domestic: #2ba86f;
     --color-trucking: #8aab2f;
     --color-breakbulk: #d4567a;
+    /* Badge fills: the hue above darkened 28% toward black, so #fff text clears
+       4.5:1 on all five (import 8.38 … trucking 4.79, the worst). The hues stay
+       exact for the chart series and `.stat-value--<kind>`
+       (DESIGN.md §Decisions Log 2026-12-13). */
+    --color-import-badge: color-mix(in srgb, var(--color-import) 72%, #000);
+    --color-export-badge: color-mix(in srgb, var(--color-export) 72%, #000);
+    --color-domestic-badge: color-mix(in srgb, var(--color-domestic) 72%, #000);
+    --color-trucking-badge: color-mix(in srgb, var(--color-trucking) 72%, #000);
+    --color-breakbulk-badge: color-mix(in srgb, var(--color-breakbulk) 72%, #000);
 
     /* Type — IBM Plex Sans; unambiguous zeros, tabular alignment */
     --font-app: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -256,9 +265,12 @@ a:hover { color: var(--color-link); text-decoration: underline; }
 }
 .form-control:focus,
 .form-select:focus {
-    outline: 2px solid var(--color-accent);
+    /* Same ring as :focus-visible — one focus colour; box-shadow reset kills
+       CoreUI's zero-offset glow (DESIGN.md §Elevation). */
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
     border-color: var(--color-primary);
+    box-shadow: none;
 }
 .form-control::placeholder { color: var(--color-text-faint); }
 .input-group-text {
@@ -353,12 +365,13 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     background: var(--color-surface-subtle);
     color: var(--color-text);
 }
-/* Shipment kinds — own hue, white text; the two warm hues get a subtle shadow */
-.badge-import { background: var(--color-import); color: var(--color-on-primary); }
-.badge-export { background: var(--color-export); color: var(--color-on-primary); }
-.badge-domestic { background: var(--color-domestic); color: var(--color-on-primary); }
-.badge-trucking { background: var(--color-trucking); color: var(--color-on-primary); }
-.badge-breakbulk { background: var(--color-breakbulk); color: var(--color-on-primary); }
+/* Shipment kinds — own hue darkened for the fill so white text clears AA
+   (DESIGN.md §Colors + §Decisions Log 2026-12-13); the two warm hues get a subtle shadow */
+.badge-import { background: var(--color-import-badge); color: var(--color-on-primary); }
+.badge-export { background: var(--color-export-badge); color: var(--color-on-primary); }
+.badge-domestic { background: var(--color-domestic-badge); color: var(--color-on-primary); }
+.badge-trucking { background: var(--color-trucking-badge); color: var(--color-on-primary); }
+.badge-breakbulk { background: var(--color-breakbulk-badge); color: var(--color-on-primary); }
 .badge-export,
 .badge-trucking {
     box-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
@@ -492,7 +505,7 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     line-height: 1;
     letter-spacing: -0.02em;
     display: block;
-    color: var(--color-link);
+    color: var(--color-text);
 }
 .stat-label {
     order: 1;
@@ -624,7 +637,7 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     text-transform: uppercase;
     border-left: 3px solid transparent;
     background: transparent;

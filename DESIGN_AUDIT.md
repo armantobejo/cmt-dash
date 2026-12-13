@@ -77,7 +77,7 @@ file plus ten inline `style=` colours.
 | E2 | Cards = surface + `1px` `border` | `theme.css:215-219`, `383` | ❌ `3px solid #000` | `1px solid var(--color-border)` + `background: var(--color-surface)` | S |
 | E3 | Radius hierarchy sm 4 / md 6 / lg 8 / full 50rem | `theme.css:70-76` (`border-radius: 0 !important` on 20 selectors) | ❌ global square | Delete the kill-switch; set `.card,.stat-card,.form-control,.form-select` = md (6px), `.badge` = sm (4px), pills + company selector chip = full; nested inner radius = outer − padding (`DESIGN.md:108`) | M |
 | M1 | Micro transitions 100–120ms, ease-out/in; nothing longer | `theme.css:141` (`.btn { transition: none }`), `459` (`.nav-link { transition: none }`) | ❌ transitions disabled | `transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out` on buttons/nav/rows; add the `--dur-micro: 120ms` token | S |
-| M2 | One authored moment: sidebar active-indicator slides between items | `base.html:22-93`, `layout.js:1-107` | ➖ no indicator element, no JS | Add a positioned indicator bar (or a `transition: transform 120ms ease-in-out` on a pseudo-element keyed to `.nav-link.active`) | L |
+| M2 | One authored moment: sidebar active-indicator slides between items | `.sidebar-nav::before` + `--nav-ind-*` `theme.css:614-631`, geometry `layout.js:67-124` | ✅ implemented — one 3px accent bar positioned from the active `.nav-link` box, transitions `transform`/`height`/`opacity` at 120ms, remembers the previous slot across loads | none | — |
 | M3 | `prefers-reduced-motion` honoured | `theme.css:611-613` | ✅ present | none | — |
 | M4 | Hover shifts background tint ≈6% white, never lifts | `theme.css:143-151` (button inverts to black + `translate(2px,2px)`), `266/268` (row tints) | ❌ hover inverts colour and *translates* (a lift) | Hover → `color-mix(in srgb, #fff 6%, var(--color-surface))`; remove `transform` | S |
 
@@ -231,12 +231,9 @@ Items below were skipped, not guessed at.
    candidate is the DB dropdown toggle in `base.html`. No markup change made.
 6. **Q6 — module badges (INV/OPR/AP/AR/BYR).** No such component exists in either
    UI; charting where one would go is a product decision, not a style fix.
-7. **M2 — sidebar active-indicator that slides between items.** The active state is
-   implemented (accent tint + 3px bar + accent icon) but not the sliding authored
-   moment: it needs JS geometry that `DESIGN.md` does not specify.
-8. **K8 — optional `shipment_label()` / `shipment_badge_class()` helpers.** The
+7. **K8 — optional `shipment_label()` / `shipment_badge_class()` helpers.** The
    audit marks these optional; per-kind badge classes already live in the templates.
-9. **Q7 — shipment badge hue mapping.** Followed §Colors (five per-kind hues, the
+8. **Q7 — shipment badge hue mapping.** Followed §Colors (five per-kind hues, the
    classes already used by templates) instead of the frontmatter's single
    `shipment-import` example. Frontmatter contradiction left as-is.
 
