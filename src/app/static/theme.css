@@ -68,6 +68,7 @@
     /* Motion — micro only, this is a ledger not a showcase */
     --dur-micro: 120ms;
     --ease-out: ease-out;
+    --ease-in-out: ease-in-out;
 
     /* Layout */
     --sidebar-width: 16rem; /* 256px fixed sidebar (DESIGN.md §Layout) */
@@ -579,6 +580,30 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     border-left-color: var(--color-accent) !important;
 }
 .sidebar-nav .nav-link.active .nav-icon { color: var(--color-accent) !important; }
+
+/* The one authored motion moment (DESIGN.md §Motion): a single square accent
+   bar that slides between nav items as you navigate. layout.js feeds it the
+   active item's box and remembers the previous slot across page loads, so it
+   travels instead of teleporting. Square, no radius/glow (§Shapes). */
+.sidebar-nav::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--nav-ind-x, 0);
+    width: 3px;
+    height: var(--nav-ind-h, 0);
+    background: var(--color-accent);
+    transform: translateY(var(--nav-ind-y, 0));
+    opacity: var(--nav-ind-op, 0);
+    pointer-events: none;
+}
+.sidebar-nav.nav-ind-animate::before {
+    transition: transform var(--dur-micro) var(--ease-in-out),
+                height var(--dur-micro) var(--ease-in-out),
+                opacity var(--dur-micro) var(--ease-out);
+}
+/* The bar owns the 3px edge once it is live; the static border is the no-JS path. */
+.sidebar-nav.nav-ind-on .nav-link.active { border-left-color: transparent !important; }
 
 .nav-group-toggle {
     padding: var(--space-sm) var(--space-md);

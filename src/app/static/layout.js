@@ -70,6 +70,71 @@ document.addEventListener('click', function (e) {
     }
 });
 
+// Sidebar active-indicator bar — DESIGN.md §Motion "the one authored moment":
+// a single square accent bar sliding between nav items as you navigate.
+// The bar is `.sidebar-nav::before` (theme.css); this feeds it the active item's
+// box and remembers the last slot in sessionStorage so it travels across a page
+// relocation (every nav click is a full load) instead of teleporting.
+// ponytail: sessionStorage is the whole state store — move to View Transitions
+// when Safari ships them for same-document nav.
+(function () {
+    var nav = document.querySelector('.sidebar-nav');
+    if (!nav) return;
+    var KEY = 'cmt_nav_ind';
+
+    // Active item's box in nav coordinates; null when it has no box to sit on
+    // (no active link, a collapsed group, or a hidden off-canvas sidebar).
+    function slot() {
+        var link = nav.querySelector('.nav-link.active');
+        if (!link) return null;
+        var box = link.getBoundingClientRect();
+        if (!box.height) return null;
+        var base = nav.getBoundingClientRect();
+        return {
+            x: Math.round(box.left - base.left),
+            y: Math.round(box.top - base.top),
+            h: Math.round(box.height)
+        };
+    }
+
+    function paint(box) {
+        var s = nav.style;
+        if (!box) { s.setProperty('--nav-ind-op', '0'); return; }
+        s.setProperty('--nav-ind-x', box.x + 'px');
+        s.setProperty('--nav-ind-y', box.y + 'px');
+        s.setProperty('--nav-ind-h', box.h + 'px');
+        s.setProperty('--nav-ind-op', '1');
+        try { sessionStorage.setItem(KEY, JSON.stringify(box)); } catch (e) {}
+    }
+
+    var last = null;
+    try { last = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+
+    var target = slot();
+    nav.classList.add('nav-ind-on');
+    if (last && target && (last.y !== target.y || last.h !== target.h)) {
+        // Paint the previous page's slot first, then slide to the real one.
+        paint(last);
+        requestAnimationFrame(function () {
+            nav.classList.add('nav-ind-animate');
+            paint(slot());
+        });
+    } else {
+        nav.classList.add('nav-ind-animate');
+        paint(target);
+    }
+
+    // Re-measure on every reflow: window resize, narrow toggle, group
+    // expand/collapse. Reduced motion stays instant via theme.css.
+    if (window.ResizeObserver) {
+        var live = false;
+        requestAnimationFrame(function () { live = true; });
+        new ResizeObserver(function () { if (live) paint(slot()); }).observe(nav);
+    } else {
+        window.addEventListener('resize', function () { paint(slot()); });
+    }
+})();
+
 // Sync button: POST /sync via fetch, show inline result.
 // ponytail: blocks until done. Add SSE when sync exceeds 10s.
 window.cmSyncSubmit = function (form) {
