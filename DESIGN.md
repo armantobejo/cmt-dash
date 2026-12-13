@@ -136,3 +136,4 @@ Radius hierarchy: form controls and badges `sm`; cards, stat-cards, inputs `md`;
 | 2026-09-11 | Initial design system created | Extracted from theme.css + CoreUI dark tokens during the 2026-09-11 design review; verified against all eight live pages |
 | 2026-09-11 | Explicit-currency rule for money filter | IDR rows rendered with `$` when the default was relied on (FINDING-001) |
 | 2026-09-11 | tabular-nums global on right-aligned table cells | Money columns must align digit-for-digit across rows and themes |
+| 2026-12-13 | `--color-link` (72% `--color-primary` + 28% white) for link text and the focus ring on dark surfaces; `--color-primary` stays for button/logo fills | `#5856d6` is 2.68:1 on `--color-surface` `#212631` — under AA for text and under 3:1 for the outline. The tint hits 4.67:1 dark / keeps 5.18:1 light, one purple family, no second hue |

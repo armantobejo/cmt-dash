@@ -9,6 +9,10 @@
 :root {
     /* Brand — one purple family carries brand and interaction (DESIGN.md §Colors) */
     --color-primary: #5856d6;
+    /* Text-safe tint of the brand purple — mixed toward white until links and
+       the focus ring clear WCAG AA on the dark surface (4.67:1); fills keep
+       #5856d6. Redefined in the light block below (DESIGN.md §Colors). */
+    --color-link: color-mix(in srgb, var(--color-primary) 72%, #fff);
     --color-accent: #6a5fc1;
     --color-on-primary: #ffffff;
     --color-accent-hover: color-mix(in srgb, var(--color-accent) 92%, #000);
@@ -110,7 +114,7 @@ body {
 ::selection { background: var(--color-primary); color: var(--color-on-primary); }
 
 :focus-visible {
-    outline: 2px solid var(--color-primary) !important;
+    outline: 2px solid var(--color-link) !important;
     outline-offset: 2px !important;
 }
 
@@ -159,18 +163,18 @@ h6 { font-size: 1rem; }
 
 /* ── LINKS ─────────────────────────────────────────────────────────────── */
 a {
-    color: var(--color-primary);
+    color: var(--color-link);
     text-decoration: none;
     transition: color var(--dur-micro) var(--ease-out);
 }
-a:hover { color: var(--color-accent); text-decoration: underline; }
+a:hover { color: var(--color-link); text-decoration: underline; }
 
 /* Bootstrap utility colours repointed at theme tokens — dark surfaces must
    never inherit light-theme text colours. */
 .text-body { color: var(--color-text) !important; }
 .text-body-secondary,
 .text-secondary { color: var(--color-text-muted) !important; }
-.text-primary { color: var(--color-primary) !important; }
+.text-primary { color: var(--color-link) !important; }
 .text-success { color: var(--color-success) !important; }
 .text-info { color: var(--color-info) !important; }
 .text-warning { color: var(--color-warning) !important; }
@@ -227,9 +231,9 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     border: none !important;
     background: transparent !important;
     padding: 0;
-    color: var(--color-primary);
+    color: var(--color-link);
 }
-.btn-link:hover { background: transparent !important; color: var(--color-accent) !important; }
+.btn-link:hover { background: transparent !important; color: var(--color-link) !important; text-decoration: underline !important; }
 
 /* ── FORMS ─────────────────────────────────────────────────────────────── */
 .form-label {
@@ -249,8 +253,8 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
 .form-control:focus,
 .form-select:focus {
     outline: none;
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent);
+    border-color: var(--color-link);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-link) 35%, transparent);
 }
 .form-control::placeholder { color: var(--color-text-faint); }
 .input-group-text {
@@ -314,7 +318,7 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     border-bottom: 1px solid var(--color-border);
 }
 .table thead th a { color: var(--color-text-muted); }
-.table thead th a:hover { color: var(--color-primary); }
+.table thead th a:hover { color: var(--color-link); }
 .table-striped tbody tr:nth-of-type(odd) {
     background: color-mix(in srgb, #fff 3%, transparent);
 }
@@ -484,7 +488,7 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     line-height: 1;
     letter-spacing: -0.02em;
     display: block;
-    color: var(--color-primary);
+    color: var(--color-link);
 }
 .stat-label {
     order: 1;
@@ -493,7 +497,7 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
     display: block;
 }
 .stat-value--sm { font-size: 1.5rem; }
-.stat-value--accent { color: var(--color-primary); }
+.stat-value--accent { color: var(--color-link); }
 .stat-value--success { color: var(--color-success); }
 .stat-value--warning { color: var(--color-warning); }
 .stat-value--danger { color: var(--color-danger); }
@@ -708,6 +712,9 @@ a:hover { color: var(--color-accent); text-decoration: underline; }
 /* Light exists for projector/print moments; it re-derives badge and subtle
    pairs instead of reusing dark values (DESIGN.md §Colors). */
 [data-coreui-theme="light"] {
+    /* Light surface is bright enough for the untinted brand purple: 5.18:1, so
+       links go back to #5856d6 here (the dark tint would drop to 2.97:1). */
+    --color-link: var(--color-primary);
     --color-surface: #f4f5f7;
     --color-surface-raised: #ffffff;
     --color-surface-subtle: #e9ebef;
