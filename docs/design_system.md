@@ -7,7 +7,7 @@ This document describes the existing visual and interaction design elements. The
 
 ## 1. Color Palette (dark-first)
 
-Dark is the default; a light theme exists for projector/print moments and re-derives badge colors rather than reusing dark values. Tokens as declared in `DESIGN.md`:
+Dark is the default; a light theme exists for projector/print moments and re-derives badge colors rather than reusing dark values. Tokens as declared in `DESIGN.md` (page background comes from `theme.css`; `DESIGN.md` does not tokenise it):
 
 - **Primary**: `#5856d6` (links, active nav, focus rings)
 - **Accent**: `#6a5fc1`
