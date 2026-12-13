@@ -96,7 +96,7 @@ body {
 .num,
 .table .col-ref,
 .table td.num,
-.sidebar-header .db-stem {
+.db-stem {
     font-family: var(--font-mono);
     font-feature-settings: "tnum";
 }
