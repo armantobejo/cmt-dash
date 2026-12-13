@@ -192,7 +192,7 @@
                     {% set v = it[c.key] %}
                     <td class="{{ 'text-end' if c.align=='right' }}">
                       {% if v is none %}-
-                      {% elif c.fmt == 'auto' and c.cur_key %}{{ (v|money('idr')) if (it[c.cur_key] or '') == 'RP' else (v|money('usd')) }}
+                      {% elif c.fmt == 'auto' and c.cur_key %}{{ v|money(it[c.cur_key]) }}
                       {% elif c.fmt == 'usd' %}{{ v|money('usd') }}
                       {% elif c.fmt == 'idr' %}{{ v|money('idr') }}
                       {% else %}{{ v }}{% endif %}

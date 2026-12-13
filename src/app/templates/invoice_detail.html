@@ -119,8 +119,8 @@
                     <td>{{ item.CURRENCY or '-' }}</td>
                     <td class="text-end">{{ item.QTY if item.QTY is not none else '-' }}</td>
                     <td>{{ item.SATUAN_NAME or item.KD_SATUAN or '-' }}</td>
-                    <td class="text-end">{{ item.SELLING|money('usd') if item.CURRENCY != 'RP' else item.SELLING|money('idr') }}</td>
-                    <td class="text-end">{{ item.JUMLAH|money('usd') if item.CURRENCY != 'RP' else item.JUMLAH|money('idr') }}</td>
+                    <td class="text-end">{{ item.SELLING|money(item.CURRENCY) }}</td>
+                    <td class="text-end">{{ item.JUMLAH|money(item.CURRENCY) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

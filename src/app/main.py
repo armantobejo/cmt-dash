@@ -109,7 +109,16 @@ def _money(value, currency: str = "usd", fmt: str = "full") -> str:
 
     When *fmt* is ``"abbr"``, abbreviate large numbers:
     USD → K ($1.2K); IDR → M (Rp 1.2M).
+
+    The code is normalized here, at the lookup boundary, because callers pass
+    both own codes ("idr") and raw stored ones ("RP.", "rp"): strip, drop the
+    trailing dot, uppercase. Anything not recognised keeps the USD fallback.
     """
+    currency = (
+        "idr"
+        if (currency or "").strip().rstrip(".").upper() in ("IDR", "RP")
+        else "usd"
+    )
     if value is None:
         return ""
     if isinstance(value, str):
