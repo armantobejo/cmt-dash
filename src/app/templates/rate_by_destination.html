@@ -11,7 +11,7 @@
     <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
   </form></div></div>
 <div id="state" class="text-body-secondary small mb-2"></div>
-<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0" id="rbd-table">
+<div class="table-responsive"><table class="table table-striped table-hover table-sm align-middle mb-0" id="rbd-table">
 <thead><tr>
   <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Code') }}</a></th>
   <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Name') }}</a></th>
@@ -79,12 +79,12 @@ function render(data){
       '<td>'+esc(r.agent_name||'-')+'</td>'+
       '<td>'+esc(r.KD_CITY||'')+'</td>'+
       '<td>'+esc(r.city_label||'-')+'</td>'+
-      '<td class="text-end">'+esc(r.LCL===''||r.LCL===null?'':r.LCL)+'</td>'+
-      '<td class="text-end">'+esc(r.MIN===''||r.MIN===null?'':r.MIN)+'</td>'+
-      '<td class="text-end">'+esc(r.D20===''||r.D20===null?'':r.D20)+'</td>'+
-      '<td class="text-end">'+esc(r.D40===''||r.D40===null?'':r.D40)+'</td>'+
-      '<td class="text-end">'+esc(r.D40HQ===''||r.D40HQ===null?'':r.D40HQ)+'</td>'+
-      '<td class="text-end">'+esc(r.D45===''||r.D45===null?'':r.D45)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.LCL===''||r.LCL===null?'':r.LCL)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.MIN===''||r.MIN===null?'':r.MIN)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.D20===''||r.D20===null?'':r.D20)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.D40===''||r.D40===null?'':r.D40)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.D40HQ===''||r.D40HQ===null?'':r.D40HQ)+'</td>'+
+      '<td class="text-end text-nowrap">'+esc(r.D45===''||r.D45===null?'':r.D45)+'</td>'+
       '</tr>'
     ).join('');
     state.textContent=data.total+' {{ _t("total") }}';

@@ -84,7 +84,7 @@
 
 <!-- User table -->
 <div class="table-responsive">
-    <table class="table table-striped table-hover align-middle">
+    <table class="table table-striped table-hover table-sm align-middle mb-0">
         <thead class="table-dark">
             <tr>
                 <th>#</th>
@@ -114,7 +114,7 @@
                 </td>
                 <td>{{ u.customer_company or '—' }}</td>
                 <td>{{ u.created_at[:10] if u.created_at else '—' }}</td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
                     <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ _t('Edit') }}" aria-label="{{ _t('Edit') }}">
                         <i class="bi bi-pencil"></i>
                     </a>

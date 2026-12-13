@@ -10,7 +10,7 @@
       {{ filter_bar(action='/shippers', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir) }}
   </div>
   <div class="table-responsive">
-    <table class="table table-hover mb-0">
+      <table class="table table-striped table-hover table-sm align-middle mb-0">
       <thead><tr>
         {% macro sort_header(key, label) %}
         {% set next_dir = 'asc' if (sort == key and sort_dir == 'desc') else 'desc' %}
@@ -33,7 +33,7 @@
         {% endfor %}
         {% if not shippers.rows %}<tr><td colspan="5" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
       </tbody>
-    </table>
+      </table>
   </div>
   {% if shippers.pages > 1 %}
   <div class="card-footer d-flex justify-content-between align-items-center">

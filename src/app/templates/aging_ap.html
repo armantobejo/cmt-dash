@@ -36,7 +36,7 @@
 <div id="state" class="text-body-secondary small mb-2"></div>
 
 <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle mb-0" id="aging-table">
+    <table class="table table-striped table-hover table-sm align-middle mb-0" id="aging-table">
         <thead>
             <tr>
                 <th>{{ _t('Counterparty') }}</th>
@@ -84,10 +84,10 @@ function render(data){
         return;
     }
     rowsEl.innerHTML = data.rows.map(r =>
-        `<tr><td>${r.counterparty||'-'}</td><td>${r.document_no||'-'}</td><td>${r.document_date||'-'}</td><td>${r.due_date||'-'}</td><td class="text-end">${money(r.amount)}</td><td class="text-end">${r.days_overdue}</td><td>${r.bucket}</td></tr>`
+        `<tr><td>${r.counterparty||'-'}</td><td>${r.document_no||'-'}</td><td>${r.document_date||'-'}</td><td>${r.due_date||'-'}</td><td class="text-end text-nowrap">${money(r.amount)}</td><td class="text-end text-nowrap">${r.days_overdue}</td><td>${r.bucket}</td></tr>`
     ).join('');
     const t = data.totals;
-    totalsEl.innerHTML = `<tr class="fw-bold"><td colspan="4">{{ _t('Totals') }}</td><td class="text-end">${money(t.grand)}</td><td></td><td></td></tr>`;
+    totalsEl.innerHTML = `<tr class="fw-bold"><td colspan="4">{{ _t('Totals') }}</td><td class="text-end text-nowrap">${money(t.grand)}</td><td></td><td></td></tr>`;
 }
 
 form.addEventListener('submit', (e)=>{
