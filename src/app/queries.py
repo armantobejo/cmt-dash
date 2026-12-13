@@ -1173,7 +1173,6 @@ def get_gl_anomalies(company_filter: str = "") -> list[dict]:
     import sqlite3
     from pathlib import Path
     db_dir = Path(os.environ.get("DATA_DIR", "data"))
-    db_names = {P.stem.upper(): P.stem for P in db_dir.glob("*.db")}
 
     rows: list[dict] = []
     for db_path in sorted(db_dir.glob("*.db")):
@@ -1289,34 +1288,21 @@ def get_gl_anomalies(company_filter: str = "") -> list[dict]:
 
 def get_gl_anomaly_detail(anomaly_type: str, company_filter: str = "",
                          page: int = 1, per_page: int = 100,
-                         db_path=None) -> dict:
+                         *, db_path: str) -> dict:
     """Return the individual rows that caused a specific GL anomaly type.
 
     Returns { type, company, columns, rows, total, page, per_page, pages, sums }.
     *sums* carries page-level footer totals for the detail table (see below).
     *db_path* is the resolved active company DB file (passed in by the
-    caller so this function never re-implements DB discovery). When omitted,
-    falls back to the DATA_DIR glob for backward compatibility.
+    caller so this function never re-implements DB discovery).
     Results are paginated — full-table fetchall() on JE_D would render
     huge HTML on large companies.
     """
     import sqlite3 as _sql
-    from pathlib import Path as _P
 
-    if db_path is None:
-        db_dir = _P(os.environ.get("DATA_DIR", "data"))
-        for p in db_dir.glob("*.db"):
-            if company_filter and p.stem.upper() != company_filter.upper():
-                continue
-            db_path = p
-            break
-    else:
-        db_path = _P(str(db_path))
     empty = {"type": anomaly_type, "company": company_filter, "columns": [],
              "rows": [], "total": 0, "page": 1, "per_page": per_page,
              "pages": 1, "sums": {}}
-    if db_path is None:
-        return empty
 
     page = max(int(page), 1)
     per_page = max(int(per_page), 1)
@@ -1344,7 +1330,7 @@ def get_gl_anomaly_detail(anomaly_type: str, company_filter: str = "",
     finally:
         conn.close()
 
-    company = db_path.stem.upper() if company_filter == "" else company_filter
+    company = Path(db_path).stem.upper() if company_filter == "" else company_filter
 
     # Footer auto-sums for the detail table. JE header totals (TOT_DR/TOT_CR)
     # are summed as stored. JE_D.JUMLAH is stored in each row's own currency

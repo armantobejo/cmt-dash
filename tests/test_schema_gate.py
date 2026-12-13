@@ -178,7 +178,7 @@ def _exercise_all_queries(path):
         q.get_accounts()
         q.get_account_detail("1101")
         q.get_gl_anomalies()
-        q.get_gl_anomaly_detail("unbalanced")
+        q.get_gl_anomaly_detail("unbalanced", db_path=path)
     finally:
         app_db.set_active_db(None)
         if old_data_dir is None:
