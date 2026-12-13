@@ -161,7 +161,10 @@ PAIRS = [
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "src/app/templates"
+HELPERS = ROOT / "src/app/template_helpers.py"
 CLASS = re.compile(r"\bbg-([a-z]+)-subtle\b")
+# plain CoreUI utility pair: `badge bg-<sem>` (not `-subtle`, which is handled above)
+PLAIN = re.compile(r"\bbg-(success|info|warning|danger|secondary)(?![\w-])")
 RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 DECL_BG = re.compile(r"background(?:-color)?\s*:\s*(var\(\s*--[a-z0-9-]+\s*\))")
 DECL_FG = re.compile(r"(?<!-)color\s*:\s*(var\(\s*--[a-z0-9-]+\s*\))")
@@ -172,6 +175,18 @@ def template_subtle_classes():
     seen = set()
     for path in TEMPLATES.rglob("*.html"):
         seen.update(CLASS.findall(path.read_text(encoding="utf-8")))
+    return sorted(seen)
+
+
+def plain_classes():
+    """Every plain `bg-<sem>` badge class a template or badge_class() emits.
+
+    The templates splice the hue in (`bg-{% if … %}danger{% else %}success{% endif %}`),
+    so this reads all three literals; the helper's return values count too.
+    """
+    seen = set()
+    for path in list(TEMPLATES.rglob("*.html")) + [HELPERS]:
+        seen.update(PLAIN.findall(path.read_text(encoding="utf-8")))
     return sorted(seen)
 
 
@@ -189,6 +204,25 @@ def consuming_rule(css, cls):
         bg, fg = DECL_BG.search(decls), DECL_FG.search(decls)
         if bg and fg:
             return var_name(bg.group(1)), var_name(fg.group(1))
+    return None
+
+
+def plain_rule(css, cls):
+    """The rule painting `.badge.bg-<cls>`, as its (background, color) tokens.
+
+    Same trap as the -subtle half: CoreUI's `.bg-<cls>` is `background-color: …`
+    !important, so a rule without !important on BOTH halves paints the tinted text
+    on CoreUI's saturated fill. Returns None when a half or the !important is gone.
+    """
+    body = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for m in RULE.finditer(body):
+        selectors, decls = m.group(1).replace(" ", ""), m.group(2)
+        if f".bg-{cls}" not in selectors or f".bg-{cls}-subtle" in selectors:
+            continue
+        bg, fg = DECL_BG.search(decls), DECL_FG.search(decls)
+        if not bg or not fg or "!important" not in decls:
+            continue
+        return var_name(bg.group(1)), var_name(fg.group(1))
     return None
 
 
@@ -233,6 +267,32 @@ def main(argv):
         for cls in classes:
             label = f"bg-{cls}-subtle"
             pair = consuming_rule(css, cls)
+            if pair is None:
+                failures.append((theme, label, None))
+                print(f"{theme:6} {label:16} {'-':9} {'-':9} {'-':>6}  NO RULE")
+                continue
+            bg_tok, fg_tok = pair
+            bg = over(resolve(bg_tok, scope), page)
+            fg = over(resolve(fg_tok, scope), bg)
+            r = ratio(fg, bg)
+            ok = r >= MIN_RATIO
+            if not ok:
+                failures.append((theme, label, r))
+            print(
+                f"{theme:6} {label:16} {hexs(fg):9} {hexs(bg):9} {r:6.2f}  "
+                f"{'pass' if ok else 'FAIL'}"
+            )
+
+    # The other half: templates emit plain `bg-<x>` (no `-subtle`). CoreUI's
+    # `.bg-<x>` is `background-color: … !important`, so the consuming rule needs
+    # !important on both halves or the tinted text lands on the saturated fill.
+    plains = plain_classes()
+    print(f"\ntemplates emit {len(plains)} plain bg-* badge classes")
+    for theme, scope in (("dark", dark), ("light", light)):
+        page = resolve("--color-surface", scope)[0]
+        for cls in plains:
+            label = f"bg-{cls}"
+            pair = plain_rule(css, cls)
             if pair is None:
                 failures.append((theme, label, None))
                 print(f"{theme:6} {label:16} {'-':9} {'-':9} {'-':>6}  NO RULE")

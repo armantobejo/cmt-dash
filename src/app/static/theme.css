@@ -382,12 +382,16 @@ a:hover { color: var(--color-link); text-decoration: underline; }
 .badge-trucking {
     box-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
 }
-/* Module + status badges: -subtle background with matching text, both themes */
-.badge.bg-success, .badge-success-subtle { background: var(--color-success-subtle); color: var(--color-success-on-subtle); }
-.badge.bg-info, .badge-info-subtle { background: var(--color-info-subtle); color: var(--color-info-on-subtle); }
-.badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle); color: var(--color-warning-on-subtle); }
-.badge.bg-danger, .badge-danger-subtle { background: var(--color-danger-subtle); color: var(--color-danger-on-subtle); }
-.badge.bg-secondary, .badge-secondary-subtle { background: var(--color-secondary-subtle); color: var(--color-text-muted); }
+/* Module + status badges: -subtle background with matching text, both themes.
+   Every rule here carries !important on both halves: CoreUI's `.bg-<sem>` is
+   `background-color: … !important` and `.text-<sem>`/`.text-dark` are colour
+   !important too, so a plain declaration for either half loses and the tinted
+   text paints on CoreUI's saturated fill (measured 1.27-4.65:1). */
+.badge.bg-success, .badge-success-subtle { background: var(--color-success-subtle) !important; color: var(--color-success-on-subtle) !important; }
+.badge.bg-info, .badge-info-subtle { background: var(--color-info-subtle) !important; color: var(--color-info-on-subtle) !important; }
+.badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle) !important; color: var(--color-warning-on-subtle) !important; }
+.badge.bg-danger, .badge-danger-subtle { background: var(--color-danger-subtle) !important; color: var(--color-danger-on-subtle) !important; }
+.badge.bg-secondary, .badge-secondary-subtle { background: var(--color-secondary-subtle) !important; color: var(--color-text-muted) !important; }
 /* The templates emit CoreUI's utility pair `badge bg-<sem>-subtle text-<sem>`:
    `.bg-<sem>-subtle` alone keeps CoreUI's pale tint and `.text-<sem>` (also
    !important, above) paints the text, so those badges measured 1.29-2.77:1.
@@ -574,13 +578,16 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     padding: var(--space-md) var(--space-sm);
     min-height: var(--sidebar-header-height);
 }
-/* One shared icon box for header, main items and sub-items — a single baseline */
+/* One shared icon box for header, main items and sub-items — a single baseline.
+   `flex` is the half that paints: CoreUI sizes the slot with flex-basis (1.25rem
+   normally, a 2rem square in narrow mode), so a bare `width` here only decided how
+   a collapsed sub-item reported its computed width and left main items at 32px. */
 .sidebar-header .nav-icon,
 .sidebar-nav .nav-icon {
     font-size: 1rem;
+    flex: 0 0 1.25rem;
     width: 1.25rem;
     text-align: center;
-    flex-shrink: 0;
 }
 .sidebar-header .nav-icon { color: var(--color-primary) !important; }
 .sidebar-header h6 {
