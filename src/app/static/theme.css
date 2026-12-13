@@ -306,6 +306,12 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     color: var(--color-text-muted);
 }
 .card-header form.d-flex { flex-wrap: wrap; row-gap: var(--space-sm); }
+/* Below sm the sidebar rail leaves the card header ~260px; the range switch then
+   wraps instead of pushing the page past the viewport (DESIGN.md §Tables: tables
+   scroll inside .table-responsive, never the page). */
+@media (max-width: 575.98px) {
+    .card-header .btn-group { flex-wrap: wrap; }
+}
 
 /* ── TABLES ────────────────────────────────────────────────────────────── */
 .table {
@@ -382,6 +388,16 @@ a:hover { color: var(--color-link); text-decoration: underline; }
 .badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle); color: var(--color-warning-on-subtle); }
 .badge.bg-danger, .badge-danger-subtle { background: var(--color-danger-subtle); color: var(--color-danger-on-subtle); }
 .badge.bg-secondary, .badge-secondary-subtle { background: var(--color-secondary-subtle); color: var(--color-text-muted); }
+/* The templates emit CoreUI's utility pair `badge bg-<sem>-subtle text-<sem>`:
+   `.bg-<sem>-subtle` alone keeps CoreUI's pale tint and `.text-<sem>` (also
+   !important, above) paints the text, so those badges measured 1.29-2.77:1.
+   (0,2,0) + !important beats both; the plain `bg-<sem>` badges keep the pair
+   above untouched. */
+.badge.bg-success-subtle { background: var(--color-success-subtle) !important; color: var(--color-success-on-subtle) !important; }
+.badge.bg-info-subtle { background: var(--color-info-subtle) !important; color: var(--color-info-on-subtle) !important; }
+.badge.bg-warning-subtle { background: var(--color-warning-subtle) !important; color: var(--color-warning-on-subtle) !important; }
+.badge.bg-danger-subtle { background: var(--color-danger-subtle) !important; color: var(--color-danger-on-subtle) !important; }
+.badge.bg-secondary-subtle { background: var(--color-secondary-subtle) !important; color: var(--color-text-muted) !important; }
 
 /* ── ALERTS ────────────────────────────────────────────────────────────── */
 .alert {

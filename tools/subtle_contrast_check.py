@@ -5,7 +5,7 @@ Resolves tokens straight out of src/app/static/theme.css (var(), color-mix(),
 rgba() alpha compositing), then prints the ratio for 4 hues x 2 themes and
 exits non-zero unless every pair is >= 4.5:1 (normal text, badge is 12px/700).
 
-Usage: python tools/check_subtle_contrast.py [--verbose]
+Usage: python tools/subtle_contrast_check.py [--verbose]
 """
 from __future__ import annotations
 
@@ -159,6 +159,45 @@ PAIRS = [
     ("secondary", "--color-text-muted", "--color-secondary-subtle"),
 ]
 
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "src/app/templates"
+CLASS = re.compile(r"\bbg-([a-z]+)-subtle\b")
+RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+DECL_BG = re.compile(r"background(?:-color)?\s*:\s*(var\(\s*--[a-z0-9-]+\s*\))")
+DECL_FG = re.compile(r"(?<!-)color\s*:\s*(var\(\s*--[a-z0-9-]+\s*\))")
+
+
+def template_subtle_classes():
+    """Every `bg-<x>-subtle` class the templates actually emit."""
+    seen = set()
+    for path in TEMPLATES.rglob("*.html"):
+        seen.update(CLASS.findall(path.read_text(encoding="utf-8")))
+    return sorted(seen)
+
+
+def consuming_rule(css, cls):
+    """The rule painting `.badge.bg-<cls>-subtle`, as its (background, color) tokens.
+
+    Selector must name the class and carry !important — `.text-<sem>` above is
+    author-!important too, so a plain declaration would lose on specificity.
+    """
+    body = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    for m in RULE.finditer(body):
+        selectors, decls = m.group(1).replace(" ", ""), m.group(2)
+        if f".bg-{cls}-subtle" not in selectors or "!important" not in decls:
+            continue
+        bg, fg = DECL_BG.search(decls), DECL_FG.search(decls)
+        if bg and fg:
+            return var_name(bg.group(1)), var_name(fg.group(1))
+    return None
+
+
+def var_name(text):
+    m = VAR.fullmatch(text)
+    if not m:
+        raise ValueError(f"not a var(): {text}")
+    return m.group(1)
+
 
 def main(argv):
     verbose = "--verbose" in argv
@@ -184,10 +223,41 @@ def main(argv):
             if verbose:
                 print(f"       {text_tok} = {scope.get(text_tok)}")
                 print(f"       {bg_tok} = {scope.get(bg_tok)}")
+
+    # The templates' own class strings: a bg-<x>-subtle the CSS never consumes
+    # renders with CoreUI's tint + `.text-<x>`'s !important instead.
+    classes = template_subtle_classes()
+    print(f"\ntemplates emit {len(classes)} bg-*-subtle badge classes")
+    for theme, scope in (("dark", dark), ("light", light)):
+        page = resolve("--color-surface", scope)[0]
+        for cls in classes:
+            label = f"bg-{cls}-subtle"
+            pair = consuming_rule(css, cls)
+            if pair is None:
+                failures.append((theme, label, None))
+                print(f"{theme:6} {label:16} {'-':9} {'-':9} {'-':>6}  NO RULE")
+                continue
+            bg_tok, fg_tok = pair
+            bg = over(resolve(bg_tok, scope), page)
+            fg = over(resolve(fg_tok, scope), bg)
+            r = ratio(fg, bg)
+            ok = r >= MIN_RATIO
+            if not ok:
+                failures.append((theme, label, r))
+            print(
+                f"{theme:6} {label:16} {hexs(fg):9} {hexs(bg):9} {r:6.2f}  "
+                f"{'pass' if ok else 'FAIL'}"
+            )
+
     if failures:
-        print("\nFAIL: " + ", ".join(f"{t}/{p} {r:.2f}" for t, p, r in failures))
+        print(
+            "\nFAIL: "
+            + ", ".join(
+                f"{t}/{p} {'no rule' if r is None else f'{r:.2f}'}" for t, p, r in failures
+            )
+        )
         return 1
-    print("\nPASS: all 10 pairs >= 4.5:1")
+    print("\nPASS: all token pairs and template -subtle badges >= 4.5:1")
     return 0
 
 

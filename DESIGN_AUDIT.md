@@ -182,16 +182,17 @@ components), plus the template sweep it depends on. Committed on `wt/t_4d536559`
 
 | Item | Status |
 |---|---|
-| C1–C4, C6, C7 | done — purple family, surfaces, semantics + `-subtle` pairs, shipment hues, focus ring, no hex in components |
+| C1, C2, C4, C6, C7 | done — purple family, surfaces, shipment hues, focus ring, no hex in components |
+| C3 | done — semantic tokens and their `-subtle`/`-on-subtle` pairs, **and** the five `.badge.bg-<sem>-subtle` rules that consume them. The earlier "done" was wrong: the selector lists only carried `.badge.bg-<sem>` / `.badge-<sem>-subtle`, so the `badge bg-<sem>-subtle text-<sem>` class strings the templates emit fell through to CoreUI's tint + `.text-<sem>` and measured 1.29–2.77:1. Now 5.07–10.71:1 in both themes, gated by `tools/subtle_contrast_check.py` (fails when a template class has no consuming rule). |
 | C5 | done for dark; light block re-derives surfaces/`-subtle` pairs |
 | C8, K9 | done — inline stat colours removed, `.stat-value--*` token classes added |
-| C9 | done — `.badge.bg-<semantic>` render the `-subtle` pairs (no helper change needed) |
+| C9 | done — one badge per concept, module/status badges render the `-subtle` pairs (no helper change needed). Measured both themes on `/invoices`, `/ledger`, `/ledger/detail`: 5.23–10.71:1. |
 | T1 | done — `--font-app` = IBM Plex Sans; `login.html` now loads the webfont |
 | T2 | done — `--font-mono` + `tnum` on `.num` / `.col-ref` |
 | T3, T4 | done — weight 500 headings, no uppercase/tracking; labels 600 / 0.75rem / 0.04em |
 | T5–T7 | kept; sidebar sub-items now 0.875rem |
 | L1, L2 | done — sidebar widths tokenised (16rem / 4rem), `.header` sticky |
-| L3, L4 | done — rows normalised to `g-3`, all 21 tables inside `.table-responsive` |
+| L3, L4 | done — rows normalised to `g-3`, all 21 tables inside `.table-responsive`; page-level horizontal scroll now measured 0 on 10 reachable pages at 390/576/768/1440. `/sales` still overflowed at 390 (476/390 — the card-header range switch was 328px in a 260px header); `.card-header .btn-group` now wraps below `sm`, and `/sales` measures 390/390 with `≥576` unchanged. |
 | L7 | done — `text-nowrap` on 28 numeric cells, `text-truncate` + `title` on counterparty cells |
 | E1–E3 | done — no card shadows, 1px borders, radius sm/md hierarchy restored |
 | M1, M3, M4 | done — 120ms transitions, hover tint instead of colour invert + translate |
