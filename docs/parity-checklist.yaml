@@ -836,11 +836,8 @@ role_matrix:
     - F-14
 known_gaps:
   - id: KG-1
-    title: Shipment detail has no customer-role guard (invoice detail DOES)
-    detail: 'GET /shipments/detail is login-gated but never checks customer_company, so a customer user can open another company''s
-      shipment by guessing ref. /invoices/detail checks via substring match on the CUSTOMER header field and redirects 303
-      to /invoices when it does not contain the user''s company. Parity: reproduce the asymmetry exactly; decide the FR-005b
-      fix post-cutover.'
+    title: Shipment detail has no customer-role guard (invoice detail DOES) — FIXED 2026-11-25
+    detail: '(FIXED) GET /shipments/detail now checks customer_company like /invoices/detail on both apps; a customer user asking for another company''s shipment is redirected 303 to /shipments. Retired from known_gaps; recorded in fixed_bugs.'
   - id: KG-2
     title: /api/summary is not company-filtered
     detail: 'Python /api/summary calls get_summary() with no company_filter while the GET / page filters the same query. Parity:

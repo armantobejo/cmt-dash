@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\ResolveCompanyDb;
 use App\Support\CompanyConnectionFactory;
 use App\Support\CompanyDbManager;
+use App\Support\CmtAuth;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -51,6 +52,16 @@ class CompanyDbSwitcherTest extends TestCase
         );
         $this->app->instance(CompanyDbManager::class, $manager);
         $this->app->instance(CompanyConnectionFactory::class, $factory);
+    }
+
+    /** Log in as staff so the gated /set-db route is reachable (SC-001-R3). */
+    private function loginAsStaff(): void
+    {
+        $auth = $this->app->make(CmtAuth::class);
+        $auth->createUser('staff1', 'Staff', 'staff', 'staff-pw');
+        $token = $this->post('/login', ['username' => 'staff1', 'password' => 'staff-pw'])
+            ->getCookie('cmt_session', false)->getValue();
+        $this->withUnencryptedCookie('cmt_session', $token);
     }
 
     // ------------------------------------------------------------- resolver
@@ -151,6 +162,7 @@ class CompanyDbSwitcherTest extends TestCase
     {
         $this->makeCompanyDb('CMT', 'default');
         $this->makeCompanyDb('CME', 'other');
+        $this->loginAsStaff();
 
         // Security (CWE-601): destination must never come from Referer/Host.
         $response = $this->withHeaders(['referer' => 'https://evil.example/phish'])
@@ -162,9 +174,22 @@ class CompanyDbSwitcherTest extends TestCase
         $this->assertSame('CME', $cookie->getValue());
     }
 
+    public function test_set_lang_redirects_to_fixed_path_ignoring_referer(): void
+    {
+        // Same CWE-601 control as /set-db: both switchers share switchResponse().
+        $response = $this->withHeaders(['referer' => 'https://evil.example/phish'])
+            ->post('/set-lang', ['lang' => 'en']);
+        $response->assertStatus(303);
+        $response->assertRedirect('http://localhost');
+        $cookie = $response->getCookie('cmt_lang', false);
+        $this->assertNotNull($cookie, 'cmt_lang cookie must be set');
+        $this->assertSame('en', $cookie->getValue());
+    }
+
     public function test_set_db_unknown_name_falls_back_in_cookie(): void
     {
         $this->makeCompanyDb('CMT', 'default');
+        $this->loginAsStaff();
 
         $response = $this->post('/set-db', ['db_name' => 'NOPE']);
         $response->assertStatus(303);
@@ -174,22 +199,72 @@ class CompanyDbSwitcherTest extends TestCase
         $this->assertSame('CMT', $cookie->getValue());
     }
 
-    public function test_set_db_remains_public_no_login_required(): void
+    /** SC-001-R3: the DB switch is no longer public — anonymous gets 303 /login. */
+    public function test_set_db_requires_login(): void
     {
-        // KG-3 parity: the Python endpoint is public (no login). CSRF is
-        // enforced in production, but Laravel's VerifyCsrfToken middleware
-        // bypasses validation while running tests, so a bare POST here
-        // simulates the form. Live CSRF rejection is proven by
-        // sc001_remediation_check.py against :8091.
         $this->makeCompanyDb('CMT', 'default');
+        $this->makeCompanyDb('CME', 'other');
 
-        $this->post('/set-db', ['db_name' => 'CMT'])
-            ->assertStatus(303);
+        $this->post('/set-db', ['db_name' => 'CME'])
+            ->assertStatus(303)
+            ->assertRedirect('/login');
+    }
+
+    /** SC-001-R3: customer role is below the staff gate -> 403. */
+    public function test_set_db_rejects_customer_role(): void
+    {
+        $this->makeCompanyDb('CMT', 'default');
+        $this->makeCompanyDb('CME', 'other');
+
+        $auth = $this->app->make(CmtAuth::class);
+        $auth->createUser('cust1', 'Cust', 'customer', 'cust-pw', 'Trisco');
+        $token = $this->post('/login', ['username' => 'cust1', 'password' => 'cust-pw'])
+            ->getCookie('cmt_session', false)->getValue();
+
+        $this->withUnencryptedCookie('cmt_session', $token)
+            ->post('/set-db', ['db_name' => 'CME'])
+            ->assertStatus(403);
+    }
+
+    /** SC-001-R3: the session selection wins over a crafted cmt_db cookie. */
+    public function test_session_tenant_overrides_cookie(): void
+    {
+        $this->makeCompanyDb('CMT', 'default');
+        $this->makeCompanyDb('CME', 'other');
+        $this->loginAsStaff();
+
+        // Staff explicitly switches to CME (session + cookie both CME).
+        $this->post('/set-db', ['db_name' => 'CME'])->assertStatus(303);
+
+        // A later request carries a forged cookie for a different tenant; the
+        // session selection must still win.
+        $this->withUnencryptedCookie('cmt_db', 'NOPE')
+            ->get('/api/health')
+            ->assertOk();
+
+        $this->assertSame('CME', $this->app->make(CompanyDbManager::class)->active());
+    }
+
+    /** SC-001-R3: login pins the tenant back to the default (re-validation). */
+    public function test_login_resets_tenant_selection_to_default(): void
+    {
+        $this->makeCompanyDb('CMT', 'default');
+        $this->makeCompanyDb('CME', 'other');
+        $this->loginAsStaff();
+        $this->post('/set-db', ['db_name' => 'CME'])->assertStatus(303);
+        $this->assertSame('CME', session('cmt_db'));
+
+        // Re-login on the same browser must not inherit CME.
+        $this->post('/login', ['username' => 'staff1', 'password' => 'staff-pw'])
+            ->assertStatus(302);
+
+        $this->assertSame('CMT', session('cmt_db'));
     }
 
     public function test_cookie_is_secure_when_cmt_cookie_secure_is_on(): void
     {
         $this->makeCompanyDb('CMT', 'default');
+        $this->loginAsStaff();
 
         // Python parity: the Secure flag follows CMT_COOKIE_SECURE=1 (main.py
         // session_cookie_secure()), NOT Laravel's session.secure config.
@@ -210,6 +285,7 @@ class CompanyDbSwitcherTest extends TestCase
         // that flag belongs to Laravel's own session cookie, not the cmt_db
         // cookie, whose behavior is governed by CMT_COOKIE_SECURE only.
         $this->makeCompanyDb('CMT', 'default');
+        $this->loginAsStaff();
         config(['session.secure' => true, 'cmt.cookie_secure' => false]);
 
         $cookie = $this->post('/set-db', ['db_name' => 'CMT'])

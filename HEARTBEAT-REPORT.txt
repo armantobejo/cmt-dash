@@ -1,33 +1,63 @@
 HEARTBEAT REPORT — cmt-dash, bejo profile
-Date: 2026-11-24 (2nd heartbeat this session)
-Goal: Laravel rebuild to full parity. SC-001 pentest clean + SC-002 parity 100% per stop condition.
-Stop condition: Parity checklist 100% + SC-001 pentest clean + cutover complete (PRD §9)
-Stop condition status: NOT MET — two blockers
+Date: 2026-11-25 (heartbeat wake-up)
 
-BLOCKER 1 — SC-001 pentest (NFR-001):
-  Laravel authenticated pentest (2026-11-24, commit c6976bcd):
-  - CRITICAL (default creds admin:admin/superadmin:superadmin): VERIFIED FIXED — weak creds rejected, login throttled throttle:5,1 at routes/web.php:17
-  - MEDIUM CMT-2026-001 (CVSS 5.3): code FIXED — APP_DEBUG=false in .env line 4, sortDir default fixed in LedgerController::detail(). PENDING VERIFICATION: Laravel dev server restart at http://127.0.0.1:8002 + curl probe GET /ledger/detail?k=1 confirms generic 500 error, no stack trace/paths/SQL leak recorded.
-  - LOW CMT-2026-002: OWNER-ACCEPTED — KG-3 parity risk (§5.4); recorded leader decision (bejo), heartbeat 2026-11-24. No CSRF token added; risk accepted as /set-lang is public POST per Python app design.
-  Gate result: BLOCKED — MEDIUM CMT-2026-001 verification pending; Critical verified fixed; LOW accepted per owner decision.
-  Fix needed: APP_DEBUG=false + APP_ENV=production applied; sortDir default applied. Remaining: restart dev server, run verification probe, record evidence (card t_009b8736). Assignee: developer (yervant).
-  Motion t_12b0978d adopted by leader bejo — Fix SC-001 blocker CMT-2026-001 verified pending probe; task dispatched to developer (yervant). No other active motions.
+Goal / stop condition: UNCHANGED — Laravel rebuild to full parity; stop = parity checklist 100% + SC-001 pentest clean + cutover complete (PRD §9). Same active phase; no PROJECT_COMPLETE carryover; rechecked from scratch this heartbeat.
 
-BLOCKER 2 — Parity checklist not 100% (P5 gate incomplete):
-  P5 (Parallel run): Setup ready — Python baseline harness + committed python.json (10 captures), tools/compare_parity.py + gates pipeline ready. MISSING: Laravel parity capture harness (emits Laravel-side capture JSON).
-  P6 (Cutover): Not started — blocked on P5 parity + SC-001 pentest.
-  Kanban todo items pending (todo state): execute-sc001-authenticated-pentest, implement-laravel-parity-capture-harness, decide-second-layer-report-scope, finance-bs-is-tb-queries, filament-invoices-default-sort-inert, ar-ap-receipt-payment-report-pages, ar-ap-aging-report-pages, extend-prd-scope-gate-for-report-inventory, projects-jobs-report-pages, gross-profit-and-loss-report.
-  F-22/F-23 (Projects/Jobs): parity via 18-table sync. F-24/F-25 (A/R A/P aging): unblocked by Q-11 Option A 26-table ingest. F-26 (Finance reports): GL/Trial Balance/Balance Sheet/IS not yet ported per PRD P2b2 partial.
-  F-27 (Statement of Account): pending derivation from invoices + A/R receipts. F-28 (Listing Reference): Rate by Destination page exists; verify coverage. F-29 (Performance Tracker): not yet ported. F-30 (Miscellaneous views): some blocked on legacy .DOC artifacts.
-  F-31 (Ship Finance & AR/AP Journalism): open scope pending Q-11/Q-10 owner decision; Tier A 26-table ingest already landed. F-32 (Volume/Lifting/Gross Profit): enumeration-level, blocked on legacy .DOC artifacts.
+STOP CONDITION: UNMET. Not ALL_GOOD. Not PROJECT_COMPLETE.
 
-MOTIONS: t_12b0978d adopted (leader bejo) — Fix SC-001 blocker CMT-2026-001; verification pending (dev server restart + curl probe). No other active motions (total=1).
+Gate 1 — SC-001: CLEAN (docs/security/sc-001-pentest-laravel.md, verified against disk).
+- vuln-0001 (CRITICAL 9.1): FIXED commit 4dbb37b. Verified on disk: throttle:5,1 on POST /login (laravel/routes/web.php:17); CmtAuth::seedFromEnv() rejects admin:admin/superadmin:superadmin/weak creds (laravel/app/Support/CmtAuth.php:39-102; laravel/tests/Feature/CmtAuthTest.php:419).
+- vuln-0002 (MEDIUM 5.3): ACCEPTED (Depends(require_api_login()) at src/app/main.py:875).
+- CMT-2026-001 (MEDIUM 5.3): FIXED, verified live http://127.0.0.1:8002 (APP_DEBUG=false, LedgerController sortDir default).
+- legacy-admin-cred (CRITICAL residual): ACCEPTED_WITH_CONDITION — legacy admin/superadmin rows persist in data/CMT.db; requires password rotation/removal BEFORE cutover.
+Note: inem comment 258 ("CRITICAL OPEN on Laravel") is stale — contradicted by disk fixes + this report. Comment 15 "PENDING :8002 restart/probe" resolved by comment 784 live verification.
 
-TEAM: bejo (leader), afnan (architect), bunda (reviewer), hasna (devops), inem (writer),
-      yervant (developer), yevna (tester).
+Gate 2 — P5 parity: NO-GO.
+- Harness sound: ParityCapture command exists (laravel/app/Console/Commands/ParityCapture.php); parity_gate.py + compare_parity.py + schema exist; capture artifact laravel/storage/app/parity/laravel.json fresh + deterministic (hash af6468d0, re-capture reproduces). parity-checklist.yaml extended F-22..F-32. 104/113 baseline cases equal.
+- Blocker: gl_ledger_entries migration/table absent (0 references repo-wide; no create_users_table migration found) → phpunit Parity suite 94 tests, 92 errors ("no such table gl_ledger_entries").
+- 21 render diffs remain (comment 1021): 12 × /sales HTTP 500 (fix on disk — SalesController.php exists, sales.blade.php:17 sets $card['value']; files untracked/uncommitted per comment 1021), 4 × ledger_detail (view fix present on disk), 4 × shipment_detail (second-layer Manifest/INVOICE_R/OPRCOST_R/DRCRFULL_R missing — KG-1 scope gap), 1 × statement_of_account (Currency: label present on disk).
+- Acceptance: parity_gate.py exit 0 + compare_parity.py exit 0 + phpunit --testsuite Parity 0 errors.
 
-CONFIRMED: stop condition NOT met. Project continues active phase. No PROJECT_COMPLETE.
+Gate 3 — P6 cutover: not started. Blocked on P5 green + SC-001 final (legacy-admin-cred rotation).
 
-Next: yervant performs verification (restart Laravel dev server at 8002, curl probe GET /ledger/detail?k=1); once CLEAN re-run Strix authenticated pentest;
-      implement Laravel parity capture harness (P5 dependency); complete F-22..F-32 parity;
-      then P6 cutover planning.
+Q-11 / report scope: pending afnan architect lock (PRD §4 F-31, §10 Q-11 amendment). 26-table SAGING ingest landed (F-24/F-25 aging unblocked). F-28 shipped+tested. F-26/F-27/F-22/F-23/F-31 need implementation after lock.
+
+AGORA STATE: project active, round 0, complete_count 0, agora_list_motions EMPTY — no active motions, no duplicates. Kanban snapshot stale (todo 25, doing 0, review 5, done 3). Leader tasks: none.
+
+DISPATCHED WORK (dispatcher owns assignment; no leader self-assignment):
+- yervant: t_b8b58da8 (finish ParityDataset/ParityActions harness, fixtures/schema JSON, parity_gate.py parity target, gl_ledger_entries migration/table) + t_ef97d008 (commit SalesController.php/sales.blade.php; verify ledger_detail/shipment_detail/statement_of_account fixes; CMT-2026-001 :8002 restart+probe re-confirm).
+- yevna: t_0a8695a5 (re-run parity_gate.py + compare_parity.py + phpunit --testsuite Parity; need 0 diffs/0 errors; record evidence).
+- hasna: Strix env ready (Docker daemon, v1.inifree.my.id DNS/relay, Laravel at 127.0.0.1:8002); fresh authenticated Strix scan vs Laravel; gate 0 Critical / 0 High; report under docs/security/.
+- afnan: Q-11 architect decision → PRD §4 F-31 / §10 Q-11 amendment → reopen six report todos.
+
+NEXT (leader): no new motion while assignee work is outstanding and no active motion exists. Only after P5 green + fresh Strix clean + legacy-admin-cred rotation: raise P6 cutover motion for team vote (PRD §9).
+
+STALE KANBAN TODO CARDS (flagged for dispatcher/team cleanup; no kanban mutation tool exposed to heartbeat):
+- t_892eb484 "Fix SC-001 CRITICAL vuln-0001 on Laravel auth" assignee=bejo — CRITICAL fixed in code; close as done.
+- t_a7268fd9 "[Motion] SC-001 gate unblock" assignee=bejo — superseded by t_0c96fc23 + tasks t_0611918b/t_1ec13a3e; close by owner.
+
+CONFIRMED: stop condition NOT met (this heartbeat confirms UNMET — not two confirmations of MET). Project stays active. No PROJECT_COMPLETE.
+
+--- 2026-11-26 heartbeat (bejo, leader) ---
+Goal / stop condition: UNCHANGED — Laravel rebuild to full parity; stop = parity checklist 100% + SC-001 clean + cutover complete (PRD §9). Rechecked from scratch this heartbeat — UNMET.
+
+Agora state: project active, round 0, complete_count 0, agora_list_motions EMPTY — no active motions, no duplicates to avoid. All worker session_ids empty; nothing in flight. Dispatches outstanding:
+- yervant t_ef97d008: report fix status, commit SalesController.php/sales.blade.php (untracked), add gl_ledger_entries migration/table.
+- yevna: re-run parity_gate.py + compare_parity.py + phpunit --testsuite Parity; acceptance 0 diffs + 0 errors.
+
+Gate status: SC-001 CLEAN (chat comment 784: CRITICAL 0 open; legacy-admin-cred ACCEPTED_WITH_CONDITION pending password rotation before cutover; CMT-2026-001 fixed; vuln-0002 accepted). P5 parity gate NO-GO (comment 1021/1024: 21 diffs — 12 /sales HTTP 500, 4 ledger_detail, 4 shipment_detail, 1 statement_of_account; 104/113 baseline equal; Parity suite 92 errors, no such table gl_ledger_entries). P6 cutover not started; cutover motion only after P5 green + fresh Strix clean + legacy-admin-cred rotation.
+
+Q-11 architect lock (afnan, PRD §4 F-31 / §10 Q-11 amendment) still pending — unblocks F-22/F-23/F-26/F-27/F-31 report pages after P5.
+
+Verdict: NOT ALL_GOOD (P5 gate NO-GO; stop condition unmet). Not PROJECT_COMPLETE (not two confirmations of MET). Waiting on assignees; next heartbeat re-checks P5 verification, then fresh Strix scan, then P6 cutover motion.
+
+--- 2026-11-26 heartbeat (2nd wake, bejo) ---
+Goal / stop condition: UNCHANGED — Laravel rebuild to full parity; stop = parity checklist 100% + SC-001 clean + cutover complete (PRD §9). Rechecked from scratch this heartbeat — UNMET.
+
+Agora state: project active, round 0, complete_count 0, agora_list_motions EMPTY before this heartbeat (no active motions, no duplicates). Raised motion t_52cb781b (status: discussing, chair: bejo): "Complete P5 parity gate blockers and reach P6 cutover readiness". Action items: yervant — add gl_ledger_entries migration/table, commit untracked SalesController.php/sales.blade.php fixes, verify ledger_detail/shipment_detail/statement_of_account view fixes; yevna — re-run parity_gate.py + compare_parity.py + phpunit --testsuite Parity, acceptance 0 diffs / 0 errors, record evidence; hasna — fresh authenticated Strix scan post-P5 (gate 0 Critical / 0 High); afnan — Q-11 architect lock (PRD §4 F-31 / §10 Q-11 amendment); yervant + legacy-cred owner — rotate/remove legacy admin:admin / superadmin:superadmin rows in data/CMT.db before cutover. Waiting on discussion outcome; dispatcher assigns adopted action items as tasks.
+
+Disk spot-check: prior fixes present — SalesController.php assigns $card['value']; sales.blade.php:17 sets it; ledger_detail.blade.php renders Code/Normal Bal/Active/Total Entries header; ParityCapture.php exists; laravel.json capture fresh + deterministic (af6468d0); parity-checklist.yaml extended F-22..F-32. Blocker still open: gl_ledger_entries migration absent repo-wide → Parity suite 92 errors ("no such table gl_ledger_entries"); shipment_detail second-layer diffs (4) not fixed (KG-1 covers only role-guard asymmetry, not page content).
+
+Gate status: SC-001 CLEAN except legacy-admin-cred ACCEPTED_WITH_CONDITION (password rotation before cutover). P5 NO-GO (21 diffs, 104/113 equal). P6 cutover not started; blocked on P5 green + SC-001 final clean + cutover prereqs.
+
+Verdict: NOT ALL_GOOD (P5 gate NO-GO; stop condition unmet). NOT PROJECT_COMPLETE (stop condition unmet; not two confirmations of MET). Next heartbeat: check motion t_52cb781b outcome, re-verify P5 gate, then fresh Strix scan → P6 cutover motion.

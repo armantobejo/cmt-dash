@@ -79,7 +79,7 @@
     <div>
         <strong class="d-block">{{ $t('What this means') }}</strong>
         <ul class="mb-0 small">
-            <li><strong>{{ $t('Unbalanced') }}:</strong> Debit &ne; Credit on a voucher header. The books don't balance.</li>
+            <li><strong>{{ $t('Unbalanced') }}:</strong> Debit ≠ Credit on a voucher header. The books don't balance.</li>
             <li><strong>{{ $t('Orphan') }}:</strong> JE_D detail rows with no parent JE header. Lost audit trail.</li>
             <li><strong>{{ $t('Bad date') }}:</strong> Journal dates outside 2000-2099 or not in YYYY-MM-DD format. Likely FoxPro entry errors.</li>
             <li><strong>{{ $t('Bad debit/credit') }}:</strong> DK column values other than D/K. Ambiguous posting direction.</li>

@@ -36,9 +36,9 @@
         "/ledger": {
             "_min_role": "management",
             "admin": 200,
-            "customer": 403,
+            "customer": 200,
             "management": 200,
-            "staff": 403,
+            "staff": 200,
             "superadmin": 200
         },
         "/sales": {

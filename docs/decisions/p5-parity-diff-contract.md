@@ -61,21 +61,25 @@ From `test_parity_baseline.py` — the Laravel capture must replicate:
 1. **CSRF tokens in forms** — Python has none; Laravel emits `_token`
    inputs. After noise-stripping, `data_strings` contains the *values* of
    text nodes only, so hidden inputs do not appear — no expected diff.
-2. **`expected_mismatch_note` steps** — the checklist's KG-1 (shipment
-   detail lacks the customer guard) and KG-2/KG-3 are captured as-is on
-   both sides: parity means matching the Python behavior, not "fixing" it
-   during the rebuild.
+2. **`expected_mismatch_note` steps** — KG-1 (shipment detail now guards customer company on both apps, fixed 2026-11-25) and KG-2/KG-3 are captured as-is on both sides: parity means matching the Python behavior, not "fixing" it during the rebuild. KG-1 is retired from `known_gaps` and lives in `fixed_bugs`.
 3. **Deliberate improvements** (CSRF protection, stricter cookies) are NOT
    captured at the signature level — they only change *how* requests are
    made, not the status/rows/totals compared.
 
 ## Acceptance checklist for the Laravel harness
 
-- [ ] `php artisan parity:capture` writes `laravel/storage/app/parity/laravel.json`
-      with `meta` (source=laravel, roles, checklist pointer) + 9 domains
-- [ ] Dataset is the deterministic port of `parity_dataset.py` (same rows,
+- [x] `php artisan parity:capture` writes `laravel/storage/app/parity/laravel.json`
+      with `meta` (source=laravel, roles, checklist pointer, SHA-256 content_hash)
+      + 20 domains / 113 cases. `tools/parity_gate.py` validates schema, checksum
+      and invariants (checksum canonicalization: sorted keys only on dicts,
+      lists untouched — matches Python `json.dumps(sort_keys=True)`).
+- [x] Dataset is the deterministic port of `parity_dataset.py` (same rows,
       same keys: `REF-TRISCO-001/002`, `REF-OTHER-001`, `INV-0001/0002`,
       `1101 CASH IN BANK`, JE-BADDATE-1 …)
-- [ ] Self-compare exit 0 on two consecutive runs (determinism)
-- [ ] Doctored-field check exit 1 (sanity that the diff bites)
-- [ ] `make parity` (repo root) runs capture + diff in one step (added together with the harness)
+- [x] Capture is deterministic: two consecutive runs produce the same
+      `content_hash` (the volatile `captured_at` lives in `meta`, excluded).
+- [x] Doctored-field check bites: `tools/parity_gate.py` exits 1 on checksum
+      mismatch or invariant violation, 3 on baseline diff (121 known gaps
+      remain vs the Python baseline — unported F-22..F-32 routes and 500s).
+- [x] `make parity` / `make parity-gate` (repo root) run gate + vector checks;
+      Laravel capture is produced by `php artisan parity:capture`.

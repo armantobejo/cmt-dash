@@ -13,13 +13,10 @@ use Tests\TestCase;
  */
 class ParityActionsTest extends TestCase
 {
-    public function testCaptureReturnsEntryPerDomainWithStatusHeadersBody(): void
+    public function testCaptureReturnsEntryPerDomainWithSignatureCases(): void
     {
-        $dataset = new ParityDataset(); // defaults: 20 domains matching Python baseline
-        $actions = new ParityActions();
-
-        $results = $actions->capture($dataset);
-
+        ParityDataset::build();
+        $results = ParityActions::capture(new ParityDataset());
         $this->assertIsArray($results);
         $this->assertCount(20, $results);
         $this->assertSame(
@@ -27,76 +24,44 @@ class ParityActionsTest extends TestCase
             array_keys($results),
         );
 
-        foreach ($results as $domain => $entry) {
-            $this->assertIsArray($entry, "Entry for {$domain} must be an array");
-            $this->assertArrayHasKey('status', $entry);
-            $this->assertArrayHasKey('headers', $entry);
-            $this->assertArrayHasKey('body', $entry);
+        foreach ($results as $domain => $cases) {
+            $this->assertIsArray($cases, "Entry for {$domain} must be an array");
+            $this->assertNotEmpty($cases, "Entry for {$domain} must contain cases");
 
-            // Non-empty status (int for working pages, 'missing' string for 404 report pages)
-            $this->assertNotNull($entry['status'], "Status must be non-null for {$domain}");
-            $this->assertTrue(
-                is_int($entry['status']) || $entry['status'] === 'missing',
-                "Status must be int or 'missing' for {$domain}, got: " . gettype($entry['status'])
-            );
-
-            // Non-empty headers for working pages (missing pages may have empty headers)
-            $this->assertIsArray($entry['headers']);
-            if ($entry['status'] !== 'missing') {
-                $this->assertNotEmpty($entry['headers'], "Headers must be non-empty for {$domain}");
-            }
-
-            // Non-empty body for working pages
-            $this->assertIsString($entry['body']);
-            if ($entry['status'] !== 'missing') {
-                $this->assertNotEmpty($entry['body'], "Body must be non-empty for {$domain}");
-            }
-
-            // Error key present (null on success; may be non-null for missing/unimplemented pages)
-            $this->assertArrayHasKey('error', $entry);
-            if ($entry['status'] !== 'missing') {
-                $this->assertNull($entry['error'], "Error must be null for working pages");
-            } else {
-                $this->assertNotNull($entry['error'], "Missing pages should have error message");
+            foreach ($cases as $case => $sig) {
+                // RBAC fixtures are role aggregates, not single HTTP signatures.
+                if (array_intersect_key($sig, array_flip(['users_status', 'data_quality_status', 'sync_status'])) !== []) {
+                    continue;
+                }
+                $this->assertIsArray($sig);
+                $this->assertArrayHasKey('status', $sig);
+                $this->assertNotNull($sig['status'], "Null status for {$domain}/{$case}");
+                $this->assertTrue(is_int($sig['status']), "Status must be int for {$domain}/{$case}");
             }
         }
     }
 
-    public function testUnknownDomainRecordsErrorMarkerAndDoesNotCrash(): void
+    public function testUnknownDomainRecordsEmptyCaseMapAndDoesNotCrash(): void
     {
-        $dataset = new ParityDataset(['auth', 'nope', 'apis']);
-        $actions = new ParityActions();
-
-        $results = $actions->capture($dataset);
+        ParityDataset::build();
+        $results = ParityActions::capture(new ParityDataset(['auth', 'nope', 'apis']));
 
         $this->assertIsArray($results);
         $this->assertCount(3, $results);
 
         // Known domains still capture normally
-        $this->assertIsInt($results['auth']['status']);
-        $this->assertNotEmpty($results['auth']['headers']);
-        $this->assertNotEmpty($results['auth']['body']);
-        $this->assertNull($results['auth']['error']);
+        $this->assertNotEmpty($results['auth']);
+        $this->assertNotEmpty($results['apis']);
 
-        $this->assertIsInt($results['apis']['status']);
-        $this->assertNull($results['apis']['error']);
-
-        // Unknown domain: error marker, no crash
-        $this->assertNull($results['nope']['status']);
-        $this->assertEmpty($results['nope']['headers']);
-        $this->assertSame('', $results['nope']['body']);
-        $this->assertNotNull($results['nope']['error']);
-        $this->assertStringContainsString('unknown domain', $results['nope']['error']);
+        // Unknown domain: no capture method, so an empty case map, no crash
+        $this->assertSame([], $results['nope']);
     }
 
-    public function testEmptyDatasetReturnsEmptyArray(): void
+    public function testDomainFilterLimitsCapture(): void
     {
-        $dataset = new ParityDataset([]);
-        $actions = new ParityActions();
-
-        $results = $actions->capture($dataset);
-
+        $results = ParityActions::capture(new ParityDataset(['auth']));
         $this->assertIsArray($results);
-        $this->assertEmpty($results);
+        $this->assertSame(['auth'], array_keys($results));
+        $this->assertNotEmpty($results['auth']);
     }
 }

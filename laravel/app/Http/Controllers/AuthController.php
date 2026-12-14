@@ -62,6 +62,12 @@ class AuthController extends Controller
 
         $response = redirect()->to('/', 302);
 
+        // SC-001-R3 re-validation: a tenant chosen in a previous session (or
+        // carried in the cmt_db cookie) must not survive a new login. Pin the
+        // session selection to the default; the user switches explicitly if
+        // entitled. Setting (not forgetting) also blocks cookie fallback.
+        $request->session()->put('cmt_db', (string) config('cmt.default_db'));
+
         // expire=0 -> no Max-Age attribute -> browser-session cookie (parity
         // with Starlette set_cookie(max_age absent)).
         return $response->withCookie(cookie(
@@ -83,8 +89,12 @@ class AuthController extends Controller
         if (is_string($token) && $token !== '') {
             $this->auth->logout($token);
         }
+        // Drop the server-side tenant selection so a later login on the same
+        // browser starts from the default (SC-001-R3).
+        $request->session()->put('cmt_db', (string) config('cmt.default_db'));
 
-        $response = redirect()->to('/login', 302);
+        // FastAPI redirects use the relative path verbatim.
+        $response = new \Illuminate\Http\RedirectResponse('/login', 302);
 
         // delete_cookie parity: Max-Age=0 expiry -> browser deletes the cookie.
         return $response->withCookie(cookie()->forget((string) config('cmt.session_cookie')));

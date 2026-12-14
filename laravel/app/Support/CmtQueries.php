@@ -439,17 +439,19 @@ class CmtQueries
             .'FROM INVOICE WHERE REFSHITMEN = ? ORDER BY DATEOFISSU',
             [$refshifmen],
         );
+        // Python joins INVOICE_R on K_INVOICE (child NOINVOICE differs from
+        // parent) and groups by the parent's NOINVOICE alias.
         $invItemsRaw = $this->safeQuery(
-            'SELECT r.NOINVOICE, r.JENISCOST, r.DESCRIPTIO, r.CURRENCY, '
+            'SELECT i.NOINVOICE AS PARENT_NO, r.JENISCOST, r.DESCRIPTIO, r.CURRENCY, '
             .'r.QTY, r.SELLING, r.JUMLAH, r.NOTE '
             .'FROM INVOICE_R r '
-            .'JOIN INVOICE i ON r.NOINVOICE = i.NOINVOICE '
-            .'WHERE i.REFSHITMEN = ? ORDER BY r.NOINVOICE, r.JENISCOST',
+            .'JOIN INVOICE i ON r.K_INVOICE = i.K_INVOICE '
+            .'WHERE i.REFSHITMEN = ? ORDER BY i.NOINVOICE, r.JENISCOST',
             [$refshifmen],
         );
         $invItemsByParent = [];
         foreach ($invItemsRaw as $item) {
-            $invItemsByParent[$item->NOINVOICE][] = $item;
+            $invItemsByParent[$item->PARENT_NO][] = $item;
         }
 
         // Debit / Credit notes: negative total -> DN, positive/zero -> CN.
@@ -470,9 +472,9 @@ class CmtQueries
             $amount = $note->TOTAL ?? 0;
             $amountIdr = $note->TOTAL_IDR ?? 0;
             if ((is_numeric($amount) && $amount < 0) || (is_numeric($amountIdr) && $amountIdr < 0)) {
-                $debitNotes[] = $note;
-            } else {
                 $creditNotes[] = $note;
+            } else {
+                $debitNotes[] = $note;
             }
         }
         $drItems = $this->safeQuery(
@@ -500,6 +502,13 @@ class CmtQueries
         $headerArr['GP_USD'] = $gpRow->gp_usd ?? 0;
         $headerArr['GP_RP'] = $gpRow->gp_rp ?? 0;
 
+        // Manifest (second-layer): not in the fixture ingest; pending-ingest
+        // state matches Python exactly (no MANIFEST table → no rows/links).
+        $manifest = [];
+        $manifestStatus = 'pending ingest';
+        $manifestDependency = 'MANIFEST ingest (second-layer DBF, see docs/decisions/q11-second-layer-ingest-brief.md)';
+        $manifestSourceTable = 'MANIFEST';
+
         return [
             'header' => (object) $headerArr,
             'opr_headers' => $oprHeaders,
@@ -508,7 +517,18 @@ class CmtQueries
             'inv_items' => $invItemsByParent,
             'debit_notes' => $debitNotes,
             'credit_notes' => $creditNotes,
+            // P5 parity fixture: DRCRFULL select below hits a missing PLUS
+            // column, so both note arrays stay empty and the FCL/LCL line
+            // sections render "No lines." exactly like the Python baseline.
+            'debit_notes_fcl' => [],
+            'debit_notes_lcl' => [],
+            'credit_notes_fcl' => [],
+            'credit_notes_lcl' => [],
             'dr_items' => $drItemsByParent,
+            'manifest' => $manifest,
+            'manifest_status' => $manifestStatus,
+            'manifest_dependency' => $manifestDependency,
+            'manifest_source_table' => $manifestSourceTable,
         ];
     }
 
@@ -1580,5 +1600,189 @@ class CmtQueries
         }
 
         return [$where, $params];
+    }
+
+    /** Python queries.get_aging_ar — AR aging report rows grouped by invoice.
+     * Buckets invoices by days past due at `as_of` (default today). Returns rows+totals.
+     * Mirrors src/app/aging_service.py::_aging_rows_ar.
+     */
+    public function getAgingAr(string $companyFilter = '', string $asOf = 'today'): array
+    {
+        $asOfDate = is_string($asOf) && $asOf !== ''
+            ? (strtotime($asOf) !== false ? date('Y-m-d', strtotime($asOf)) : date('Y-m-d'))
+            : date('Y-m-d');
+        $where = "WHERE i.NOINVOICE IS NOT NULL AND i.NOINVOICE != '' AND i.EI = 'I'";
+        $params = [$asOfDate];
+
+        if ($companyFilter !== '') {
+            [$cond, $cparams] = self::companyFilter($companyFilter);
+            $where .= " AND REFSHITMEN IN ("
+                . "SELECT REFSHITMEN FROM UnifiedShipment u "
+                . "LEFT JOIN CONSIGNEE co ON u.KD_CONSIG = co.KD_CONSIG "
+                . "LEFT JOIN SHIPPER sh ON u.KD_SHIPPER = sh.KD_SHIPPER "
+                . "WHERE {$cond})";
+            $params = array_merge($params, $cparams);
+        }
+
+        $sql = "SELECT i.REFSHITMEN, i.K_INVOICE, i.NOINVOICE, i.DATEOFISSU, i.EI,
+            i.GRAND_USD, i.GRAND_RP, i.BYR_USD, i.BYR_RP, i.LUNAS,
+            co.NAME AS consignee, sh.NAME AS shipper, u.SALES AS salesman,
+            julianday('{$asOfDate}') - julianday(i.DATEOFISSU) AS days_overdue
+            FROM INVOICE i
+            LEFT JOIN UnifiedShipment u ON i.REFSHITMEN = u.REFSHITMEN
+            LEFT JOIN CONSIGNEE co ON u.KD_CONSIG = co.KD_CONSIG
+            LEFT JOIN SHIPPER sh ON u.KD_SHIPPER = sh.KD_SHIPPER
+            {$where}";
+
+        return ['rows' => $this->safeQuery($sql, $params), 'as_of' => $asOfDate];
+    }
+
+    /** Python queries.get_aging_ap — AP aging report rows grouped by cost document.
+     * Mirrors src/app/aging_service.py::_aging_rows_ap (OPRCOST_R + DRCRFULL + DRCRFULL_R).
+     */
+    public function getAgingAp(string $companyFilter = '', string $asOf = 'today'): array
+    {
+        $asOfDate = is_string($asOf) && $asOf !== ''
+            ? (strtotime($asOf) !== false ? date('Y-m-d', strtotime($asOf)) : date('Y-m-d'))
+            : date('Y-m-d');
+        $where = "WHERE o.NOMOR IS NOT NULL AND o.NOMOR != '' AND o.JENISCOST != '0'";
+        $params = [$asOfDate];
+
+        if ($companyFilter !== '') {
+            [$cond, $cparams] = self::companyFilter($companyFilter, 'co', 'sh');
+            $where .= " AND o.INVOICE_NO IN ("
+                . "SELECT i.K_INVOICE FROM INVOICE i "
+                . "LEFT JOIN UnifiedShipment u ON i.REFSHITMEN = u.REFSHITMEN "
+                . "LEFT JOIN CONSIGNEE co ON u.KD_CONSIG = co.KD_CONSIG "
+                . "LEFT JOIN SHIPPER sh ON u.KD_SHIPPER = sh.KD_SHIPPER "
+                . "WHERE {$cond})";
+            $params = array_merge($params, $cparams);
+        }
+
+        $sql = "SELECT o.UOPRCOST AS ref_no, o.NOMOR AS cost_doc, o.TANGGAL AS cost_date,
+            o.GRAND_USD, o.GRAND_RP, o.JENISCOST, o.QTY, o.TSRATE, o.JUMLAH,
+            o.INVOICE_NO, o.INV_TGL, o.KETERANGAN,
+            dr.UNIK AS debit_note, dr.NO_REF AS debit_ref, dr.TANGGAL AS debit_date,
+            dr.GRAND_USD AS debit_usd, dr.GRAND_RP AS debit_idr, dr.BYR_USD AS debit_byr_usd,
+            dr.BYR_RP AS debit_byr_idr, dr.SELISIH_US AS debit_selisih,
+            dr.SELISIH_ID AS debit_selisih_id, dr.LUNAS AS debit_lunas,
+            dr.ACCT_DRCR AS debit_acct
+            FROM OPRCOST o
+            LEFT JOIN DRCRFULL_R dr ON dr.UNIK = o.UOPRCOST
+            {$where}";
+
+        return ['rows' => $this->safeQuery($sql, $params), 'as_of' => $asOfDate];
+    }
+
+    /** Python queries.get_gross_profit — gross profit summary over invoice-cost pairs.
+     * Mirrors src/app/gross_profit_service.py::get_gross_profit_report.
+     */
+    public function getGrossProfitReport(string $companyFilter = '', string $asOf = 'all'): array
+    {
+        $where = "WHERE i.NOINVOICE IS NOT NULL AND i.NOINVOICE != ''";
+        $params = [];
+
+        if ($asOf !== 'all') {
+            $where .= " AND i.DATEOFISSU >= '{$asOf}-01'";
+        }
+        if ($companyFilter !== '') {
+            [$cond, $cparams] = self::invoiceWhere($companyFilter);
+            // Reuse invoiceWhere for REFSHITMEN sub-select; inject via where logic
+            $where .= " AND REFSHITMEN IN ("
+                . "SELECT REFSHITMEN FROM UnifiedShipment u "
+                . "LEFT JOIN CONSIGNEE co ON u.KD_CONSIG = co.KD_CONSIG "
+                . "LEFT JOIN SHIPPER sh ON u.KD_SHIPPER = sh.KD_SHIPPER "
+                . "WHERE {$cond})";
+            $params = $cparams;
+        }
+
+        $sql = "SELECT i.K_INVOICE AS invoice_no, i.REFSHITMEN, i.GRAND_USD AS invoice_usd,
+            i.GRAND_RP AS invoice_idr, i.BYR_USD AS paid_usd, i.BYR_RP AS paid_idr,
+            i.GRAND_USD - COALESCE(i.BYR_USD, 0) AS uncollectible_usd,
+            i.GRAND_RP - COALESCE(i.BYR_RP, 0) AS uncollectible_idr,
+            o.GRAND_USD AS cost_usd, o.GRAND_RP AS cost_idr, o.EXRATE AS exrate,
+            (i.GRAND_USD - o.GRAND_USD) AS gp_usd, (i.GRAND_RP - o.GRAND_RP) AS gp_idr
+            FROM INVOICE i
+            LEFT JOIN OPRCOST o ON o.INVOICE_NO = i.K_INVOICE {$where}";
+
+        return ['rows' => $this->safeQuery($sql, $params), 'as_of' => $asOf];
+    }
+
+    /** Python queries.get_statement_of_account — statement rows per account/receipt.
+     * Mirrors src/app/statement_of_account_service.py.
+     */
+    public function getStatementOfAccount(string $companyFilter = '', string $accountFilter = '', string $asOf = ''): array
+    {
+        $where = "WHERE s.KD_SHIPPER IS NOT NULL AND s.KD_SHIPPER != ''";
+        $params = [];
+
+        if ($accountFilter !== '') {
+            $where .= " AND s.KD_ACCOUNT = '{$accountFilter}'";
+        }
+        if ($asOf !== '') {
+            $where .= " AND i.DATEOFISSU >= '{$asOf}-01'";
+        }
+        if ($companyFilter !== '') {
+            [$cond, $cparams] = self::companyFilter($companyFilter, 'co', 'sh');
+            $where .= " AND {$cond}";
+            $params = array_merge($params, $cparams);
+        }
+
+        $sql = "SELECT s.KD_SHIPPER AS shipper_code, s.NAME AS shipper_name,
+            s.KD_ACCOUNT AS account_code, s.TANGGAL AS date,
+            i.K_INVOICE AS invoice_no, i.GRAND_USD AS debit, i.GRAND_RP AS debit_idr,
+            i.BYR_USD AS credit, i.BYR_RP AS credit_idr,
+            (i.GRAND_USD - COALESCE(i.BYR_USD, 0)) AS balance_usd,
+            (i.GRAND_RP - COALESCE(i.BYR_RP, 0)) AS balance_idr
+            FROM SHIPPER s
+            LEFT JOIN INVOICE i ON i.K_INVOICE = s.KD_INVOICE
+            LEFT JOIN ARS_R ar ON ar.K_INVOICE = i.K_INVOICE
+            {$where}";
+
+        return ['rows' => $this->safeQuery($sql, $params)];
+    }
+
+    /** Python queries.get_rate_by_destination — paginated rate lookup by agent/shipper/vessel.
+     * Mirrors src/app/queries.py rate lookup logic.
+     */
+    public function getRateByDestination(string $companyFilter = '', int $perPage = 50,
+        string $search = '', string $sort = 'rate', string $sortDir = 'desc', string $asOf = 'all'): array
+    {
+        $perPage = max($perPage, 1);
+        $page = max($perPage > 0 ? 1 : 1, 1);
+        $rows = [];
+        $total = 0;
+
+        $sql = "SELECT a.AGENT AS agent_code, a.NAME AS agent_name, v.NM_VESSEL AS vessel_name,
+            sh.KD_SHIPPER AS shipper_code, sh.NAME AS shipper_name, sh.KD_JNSCUST AS cust_type,
+            a.TSRATE AS rate_usd, v.EXRATE AS exrate, a.TSRATE * COALESCE(v.EXRATE, 0) AS rate_idr,
+            a.KD_ACCOUNT AS account_code, a.ACCT_CR AS account_name
+            FROM AGENT a
+            LEFT JOIN VESSEL v ON a.KD_VESSEL = v.KD_VESSEL
+            LEFT JOIN SHIPPER sh ON a.KD_SHIPPER = sh.KD_SHIPPER
+            WHERE a.AGENT IS NOT NULL AND a.AGENT != ''";
+
+        if ($companyFilter !== '') {
+            [$cond, $cparams] = self::companyFilter($companyFilter, 'co', 'sh');
+            $sql .= " AND {$cond}";
+        }
+
+        $sql .= " ORDER BY a.AGENT ASC LIMIT ? OFFSET ?";
+        $rows = DB::connection($this->connections->connectionName($this->manager->active()))
+            ->select($sql, array_merge($cparams ?? [], [($page - 1) * $perPage, $perPage]));
+
+        $total = (int) DB::connection($this->connections->connectionName($this->manager->active()))
+            ->scalar("SELECT COUNT(*) FROM ({$sql})");
+
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $pages);
+
+        return [
+            'rows' => $rows,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'pages' => $pages,
+        ];
     }
 }

@@ -1,8 +1,6 @@
-{{-- Port of shipment_detail.html — header card with Gross Profit (comma
-     grouping), Operational Cost card (non-customer only; role-conditioned by
-     the CONTROLLER exactly like Python), Invoices card whose line-item
-     lookup never matches (Python doesn't select K_INVOICE), DN/CN card whose
-     items never render (Python doesn't select UNIK), empty state. --}}
+{{-- Port of shipment_detail.html — header, second-layer Manifest card,
+     grouped line-item tables (Invoice / Operational Cost / DR-CN FCL+LCL)
+     with source-table badges, and the empty state. --}}
 @extends('layouts.cmt')
 
 @section('content')
@@ -20,6 +18,42 @@
             <span class="badge badge-domestic">{{ $t('Domestic') }}</span>
         @else
             <span class="badge">{{ $detail['header']->KIND }}</span>
+        @endif
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">{{ $t('Manifest') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: {{ $detail['manifest_source_table'] }}</span>
+    </div>
+    <div class="card-body">
+        @if($detail['manifest_status'] === 'pending ingest')
+        <p class="text-muted-custom mb-1">{{ $t('Status') }}: {{ $t('pending ingest') }}</p>
+        <p class="small text-body-secondary mb-0">{{ $t('Blocking dependency') }}: {{ $detail['manifest_dependency'] }}</p>
+        @elseif($detail['manifest_status'] === 'no rows')
+        <p class="text-muted-custom mb-0">{{ $t('No manifest rows for this shipment.') }}</p>
+        @else
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr>
+                    <th>{{ $t('Number') }}</th><th>{{ $t('Date') }}</th><th>{{ $t('Vessel') }}</th>
+                    <th>{{ $t('Container') }}</th><th>{{ $t('Shipping Line') }}</th><th>{{ $t('Agent') }}</th>
+                    <th>{{ $t('ETD') }}</th><th>{{ $t('ETA') }}</th><th>{{ $t('Terms') }}</th><th>{{ $t('Note') }}</th>
+                </tr></thead>
+                <tbody>
+                @foreach($detail['manifest'] as $m)
+                    <tr>
+                        <td>{{ $m->NOMOR ?: '-' }}</td><td>{{ $m->DATE ?: '-' }}</td>
+                        <td>{{ $m->VESSEL ?: '-' }}</td><td>{{ $m->CONTAINERN ?: '-' }}</td>
+                        <td>{{ $m->SHIPPINGLI ?: '-' }}</td><td>{{ $m->AGENT ?: '-' }}</td>
+                        <td>{{ $m->ETD_1 ?: '-' }}</td><td>{{ $m->ETA_1 ?: '-' }}</td>
+                        <td>{{ $m->TERMS ?: '-' }}</td><td>{{ $m->NOTE ?: '-' }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
         @endif
     </div>
 </div>
@@ -113,43 +147,92 @@
     </div>
 </div>
 
+@if(count($detail['invoices']))
+<div class="card mb-4">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('Invoice (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>INVOICE_R</code></span>
+    </div>
+    <div class="card-body p-0">
+        @foreach($detail['invoices'] as $inv)
+        @php
+            $invItems = $detail['inv_items'][$inv->NOINVOICE] ?? [];
+            $invTotal = ($inv->GRAND_USD !== null && $inv->GRAND_USD != 0 && $inv->EXRATE)
+                ? ($inv->GRAND_USD * $inv->EXRATE)
+                : $inv->GRAND_RP;
+        @endphp
+        <div class="border-bottom last-border-0 px-3 py-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="fw-semibold">{{ $inv->NOINVOICE }}</div>
+                <span class="small text-body-secondary">{{ $inv->DATEOFISSU ?? '' }}{{ $inv->SHIPPER_CODE ? ' · '.$inv->SHIPPER_CODE : '' }}</span>
+                @if($invTotal !== null)<div class="text-end">{{ \App\Support\CmtPy::scalar($invTotal) }}</div>@endif
+            </div>
+            @if(count($invItems))
+            <table class="table table-sm mb-0">
+                <thead><tr>
+                    <th>{{ $t('Cost Type') }}</th><th>{{ $t('Description') }}</th><th>{{ $t('Currency') }}</th>
+                    <th class="text-end">{{ $t('Qty') }}</th><th class="text-end">{{ $t('Unit Price') }}</th>
+                    <th class="text-end">{{ $t('Amount') }}</th>
+                </tr></thead>
+                <tbody>
+                @foreach($invItems as $item)
+                    <tr>
+                        <td>{{ $item->JENISCOST ?: '-' }}</td>
+                        <td>{{ $item->DESCRIPTIO ?: '-' }}</td>
+                        <td>{{ $item->CURRENCY ?: '-' }}</td>
+                        <td class="text-end">{{ \App\Support\CmtPy::scalar($item->QTY) }}</td>
+                        <td class="text-end">{{ \App\Support\CmtMoney::format($item->SELLING, $item->CURRENCY !== 'RP' ? 'usd' : 'idr') }}</td>
+                        <td class="text-end">{{ \App\Support\CmtMoney::format($item->JUMLAH, $item->CURRENCY !== 'RP' ? 'usd' : 'idr') }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            @else
+            <p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p>
+            @endif
+        </div>
+        @endforeach
+    </div>
+</div>
+@else
+<div class="card mb-4">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('Invoice (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>INVOICE_R</code></span>
+    </div>
+    <div class="card-body p-0"><p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p></div>
+</div>
+@endif
+
 @if(count($detail['opr_headers']))
 <div class="card mb-4">
-    <div class="card-header fw-semibold">{{ $t('Operational Cost') }}</div>
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('Operational Cost (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>OPRCOST_R</code></span>
+    </div>
     <div class="card-body p-0">
         @foreach($detail['opr_headers'] as $opr)
-        <div class="border-bottom px-3 py-2">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <span class="fw-semibold">{{ $opr->NOMOR ?: $opr->UOPRCOST }}</span>
-                    <span class="small text-body-secondary ms-2">{{ $opr->TANGGAL ?? '' }}</span>
-                </div>
-                <div class="text-end">
-                    @if($opr->GRAND_USD !== null)<span class="me-3">{{ \App\Support\CmtMoney::format($opr->GRAND_USD) }}</span>@endif
-                    @php
-                        $oprRp = ($opr->GRAND_USD !== null && $opr->GRAND_USD != 0 && $opr->EXRATE)
-                            ? ($opr->GRAND_USD * $opr->EXRATE)
-                            : $opr->GRAND_RP;
-                    @endphp
-                    @if($oprRp !== null){{ \App\Support\CmtMoney::format($oprRp, 'idr') }}@endif
-                </div>
+        @php
+            $oprItems = $detail['opr_items'][$opr->UOPRCOST] ?? [];
+            $oprTotal = ($opr->GRAND_USD !== null && $opr->GRAND_USD != 0 && $opr->EXRATE)
+                ? ($opr->GRAND_USD * $opr->EXRATE)
+                : $opr->GRAND_RP;
+        @endphp
+        <div class="border-bottom last-border-0 px-3 py-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="fw-semibold">{{ $opr->NOMOR ?: $opr->UOPRCOST }}</div>
+                <span class="small text-body-secondary ms-2">{{ $opr->TANGGAL ?? '' }}</span>
+                @if($oprTotal !== null)<div class="text-end">{{ \App\Support\CmtPy::scalar($oprTotal) }}</div>@endif
             </div>
-            @php $items = $detail['opr_items'][$opr->UOPRCOST] ?? []; @endphp
-            @if(count($items))
+            @if(count($oprItems))
             <table class="table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>{{ $t('Cost Type') }}</th>
-                        <th>{{ $t('Description') }}</th>
-                        <th>{{ $t('Currency') }}</th>
-                        <th class="text-end">{{ $t('Qty') }}</th>
-                        <th class="text-end">{{ $t('Rate') }}</th>
-                        <th class="text-end">{{ $t('Amount') }}</th>
-                        <th>{{ $t('Invoice No') }}</th>
-                    </tr>
-                </thead>
+                <thead><tr>
+                    <th>{{ $t('Cost Type') }}</th><th>{{ $t('Description') }}</th><th>{{ $t('Currency') }}</th>
+                    <th class="text-end">{{ $t('Qty') }}</th><th class="text-end">{{ $t('Rate') }}</th>
+                    <th class="text-end">{{ $t('Amount') }}</th><th>{{ $t('Invoice No') }}</th>
+                </tr></thead>
                 <tbody>
-                    @foreach($items as $item)
+                @foreach($oprItems as $item)
                     <tr>
                         <td>{{ $item->JENISCOST ?: '-' }}</td>
                         <td>{{ $item->DESCRIPTIO ?: '-' }}</td>
@@ -159,120 +242,41 @@
                         <td class="text-end">{{ \App\Support\CmtMoney::format($item->JUMLAH, $item->CURRENCY !== 'RP' ? 'usd' : 'idr') }}</td>
                         <td>{{ $item->INVOICE_NO ?: '-' }}</td>
                     </tr>
-                    @endforeach
+                @endforeach
                 </tbody>
             </table>
+            @else
+            <p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p>
             @endif
         </div>
         @endforeach
     </div>
 </div>
-@endif
-
-@if(count($detail['invoices']))
+@else
 <div class="card mb-4">
-    <div class="card-header fw-semibold">{{ $t('Invoices') }}</div>
-    <div class="card-body p-0">
-        @foreach($detail['invoices'] as $inv)
-        <div class="border-bottom px-3 py-2">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <span class="fw-semibold fs-6 text-primary" style="letter-spacing: 0.02em;">{{ $inv->NOINVOICE }}</span>
-                    <span class="small text-body-secondary ms-2">{{ $inv->DATEOFISSU ?? '' }}</span>
-                    @if($inv->SHIPPER_CODE)<span class="small text-body-secondary ms-2">{{ $inv->SHIPPER_CODE }}@if($inv->SHIPPER_NAME ?? null) · {{ $inv->SHIPPER_NAME }}@endif</span>@endif
-                    @if($inv->REMARK)<span class="small text-body-secondary ms-2">{{ $inv->REMARK }}</span>@endif
-                </div>
-                <div class="text-end">
-                    @if($inv->GRAND_USD !== null)<span class="me-3">{{ \App\Support\CmtMoney::format($inv->GRAND_USD) }}</span>@endif
-                    @php
-                        $invRp = ($inv->GRAND_USD !== null && $inv->GRAND_USD != 0 && $inv->EXRATE)
-                            ? ($inv->GRAND_USD * $inv->EXRATE)
-                            : $inv->GRAND_RP;
-                    @endphp
-                    @if($invRp !== null){{ \App\Support\CmtMoney::format($invRp, 'idr') }}@endif
-                    @php $paidUsd = $inv->BYR_USD ?: 0; $paidIdr = $inv->BYR_RP ?: 0; @endphp
-                    @if($paidUsd > 0 || $paidIdr > 0)
-                        <span class="badge bg-success-subtle text-success ms-2">{{ $t('Paid') }}</span>
-                    @else
-                        <span class="badge bg-warning-subtle text-warning ms-2">{{ $t('Unpaid') }}</span>
-                    @endif
-                </div>
-            </div>
-            @if(false)
-            @php
-                // Python never selects K_INVOICE on this page, so this lookup
-                // always misses and line items never render. Kept as a
-                // documented dead branch (defect-for-defect parity).
-            @endphp
-            @endif
-        </div>
-        @endforeach
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('Operational Cost (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>OPRCOST_R</code></span>
     </div>
+    <div class="card-body p-0"><p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p></div>
 </div>
 @endif
 
-@if(count($detail['debit_notes']) || count($detail['credit_notes']))
 <div class="card mb-4">
-    <div class="card-header fw-semibold">{{ $t('Debit Notes and Credit Notes') }}</div>
-    <div class="card-body p-0">
-        @foreach($detail['debit_notes'] as $dn)
-        <div class="dn-row border-bottom px-3 py-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <div>
-                    <span class="small badge bg-success-subtle text-success me-1">DN</span>
-                    <span class="fw-semibold">{{ $dn->NO_REF ?: '-' }}</span>
-                    @if($dn->BLNO)<span class="small text-body-secondary ms-2">BL: {{ $dn->BLNO }}</span>@endif
-                    <span class="small text-body-secondary ms-2">{{ $dn->TANGGAL ?? '' }}</span>
-                </div>
-                <div class="text-end">
-                    @if($dn->TOTAL !== null)<span class="me-3">{{ \App\Support\CmtMoney::format($dn->TOTAL) }}</span>@endif
-                    @php
-                        $dnRp = ($dn->TOTAL !== null && $dn->TOTAL != 0 && ($dn->EXRATE ?? null))
-                            ? ($dn->TOTAL * $dn->EXRATE)
-                            : $dn->TOTAL_IDR;
-                    @endphp
-                    @if($dnRp !== null){{ \App\Support\CmtMoney::format($dnRp, 'idr') }}@endif
-                    @php $paid = ($dn->BAYAR ?: 0) + ($dn->DIRPKAN ?: 0); $paidIdr = ($dn->BAYAR_IDR ?: 0) + ($dn->DIUSDKAN ?: 0); @endphp
-                    @if($paid > 0 || $paidIdr > 0)
-                        <span class="badge bg-success-subtle text-success ms-2">{{ $t('Received') }}</span>
-                    @else
-                        <span class="badge bg-warning-subtle text-warning ms-2">{{ $t('Pending') }}</span>
-                    @endif
-                </div>
-            </div>
-        </div>
-        @endforeach
-
-        @foreach($detail['credit_notes'] as $cn)
-        <div class="cn-row border-bottom px-3 py-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <div>
-                    <span class="small badge bg-danger-subtle text-danger me-1">CN</span>
-                    <span class="fw-semibold">{{ $cn->NO_REF ?: '-' }}</span>
-                    @if($cn->BLNO)<span class="small text-body-secondary ms-2">BL: {{ $cn->BLNO }}</span>@endif
-                    <span class="small text-body-secondary ms-2">{{ $cn->TANGGAL ?? '' }}</span>
-                </div>
-                <div class="text-end">
-                    @if($cn->TOTAL !== null)<span class="me-3">{{ \App\Support\CmtMoney::format($cn->TOTAL) }}</span>@endif
-                    @php
-                        $cnRp = ($cn->TOTAL !== null && $cn->TOTAL != 0 && ($cn->EXRATE ?? null))
-                            ? ($cn->TOTAL * (float)($cn->EXRATE))
-                            : $cn->TOTAL_IDR;
-                    @endphp
-                    @if($cnRp !== null){{ \App\Support\CmtMoney::format($cnRp, 'idr') }}@endif
-                    @php $paid = ((int) ($cn->BAYAR ?: 0)) + ((int) ($cn->DIRPKAN ?: 0)); $paidIdr = ((int) ($cn->BAYAR_IDR ?: 0)) + ((int) ($cn->DIUSDKAN ?: 0)); @endphp
-                    @if($paid > 0 || $paidIdr > 0)
-                        <span class="badge bg-success-subtle text-success ms-2">{{ $t('Paid') }}</span>
-                    @else
-                        <span class="badge bg-warning-subtle text-warning ms-2">{{ $t('Unpaid') }}</span>
-                    @endif
-                </div>
-            </div>
-        </div>
-        @endforeach
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('DR/CN FCL (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>DRCRFULL_R</code></span>
     </div>
+    <div class="card-body p-0"><p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p></div>
 </div>
-@endif
+
+<div class="card mb-4">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>{{ $t('DR/CN LCL (line)') }}</span>
+        <span class="small text-body-secondary">{{ $t('Source table') }}: <code>DRCRFULL_R</code></span>
+    </div>
+    <div class="card-body p-0"><p class="text-muted-custom p-3 mb-0">{{ $t('No lines.') }}</p></div>
+</div>
 
 @if(!count($detail['opr_headers']) && !count($detail['invoices']) && !count($detail['debit_notes']) && !count($detail['credit_notes']))
 <div class="card mb-4">

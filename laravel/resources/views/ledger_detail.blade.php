@@ -25,7 +25,7 @@
             <div><span class="text-body-secondary">{{ $t('Active') }}:</span>
                 <span class="badge bg-danger-subtle text-danger">{{ $t('Inactive') }}</span>
             </div>
-            <div><span class="text-body-secondary">{{ $t('Total Entries') }}:</span> <strong>{{ count($rows) }}</strong></div>
+            <div><span class="text-body-secondary">{{ $t('Total Entries') }}:</span> <strong>{{ $total_entries }}</strong></div>
         </div>
     </div>
 </div>
@@ -66,16 +66,28 @@
             </thead>
             <tbody>
                 @foreach($rows as $row)
+                @php
+                    $ccy = strtoupper($row['currency']);
+                    $isIdr = in_array($ccy, ['RP', 'IDR', 'RP.'], true);
+                @endphp
                 <tr>
-                    <td class="text-nowrap">{{ $row[0] ?: '-' }}</td>
-                    <td>
-                        <span class="badge bg-secondary-subtle text-secondary">{{ $row[1] ?: '-' }}</span>
+                    <td class="text-nowrap">{{ $row['date'] ?: '-' }}</td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ $row['modul'] ?: '-' }}</span></td>
+                    <td class="font-monospace small">{{ $row['ref'] ?: '-' }}</td>
+                    <td>{{ $row['description'] ?: '-' }}</td>
+                    <td class="text-end text-nowrap">
+                        @if($row['dk'] === 'D')
+                            @if($isIdr) @money($row['amount'], 'idr') @else @money($row['amount']) <span class="text-body-secondary small">@{{ (int) $row['rate'] }}</span> @endif
+                        @else -
+                        @endif
                     </td>
-                    <td class="font-monospace small">{{ $row[2] ?: '-' }}</td>
-                    <td>{{ $row[3] ?: '-' }}</td>
-                    <td class="text-end text-nowrap">{{ $row[4] ?: '-' }}@if(!empty($row[5])) <span class="text-body-secondary small">{{ $row[5] }}</span>@endif</td>
-                    <td class="text-end text-nowrap">{{ $row[6] ?? '' }}</td>
-                    <td class="text-center">{{ $row[7] ?? '' }}</td>
+                    <td class="text-end text-nowrap">
+                        @if($row['dk'] === 'K')
+                            @if($isIdr) @money($row['amount'], 'idr') @else @money($row['amount']) <span class="text-body-secondary small">@{{ (int) $row['rate'] }}</span> @endif
+                        @else -
+                        @endif
+                    </td>
+                    <td class="text-center">{{ $ccy ?: '' }}</td>
                 </tr>
                 @endforeach
                 @if(count($rows) === 0)
@@ -86,8 +98,8 @@
             <tfoot>
                 <tr class="fw-bold border-top">
                     <td colspan="4" class="text-end">{{ $t('Page Total') }}</td>
-                    <td class="text-end text-nowrap">Rp 6.500.000</td>
-                    <td class="text-end text-nowrap">Rp 0</td>
+                    <td class="text-end text-nowrap">@money($debit, 'idr')</td>
+                    <td class="text-end text-nowrap">@money($credit, 'idr')</td>
                     <td></td>
                 </tr>
             </tfoot>

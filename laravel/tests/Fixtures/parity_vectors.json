@@ -1,7 +1,7 @@
 {
   "_meta": {
     "generated_by": "tools/gen_parity_vectors.py (runs the real Python stack)",
-    "python": "3.13.7",
+    "python": "3.14.9",
     "regenerate_with": [
       "python",
       "tools/gen_parity_vectors.py"

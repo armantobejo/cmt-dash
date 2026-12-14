@@ -274,6 +274,8 @@
     "Row Type": "Row Type",
     "Vendor": "Vendor",
     "Payment Method": "Payment Method",
+    "Reference No": "Reference No",
+    "Notes": "Notes",
     "Open": "Open",
     "Settled": "Settled",
     "Receipt Invoice": "Receipt Invoice",

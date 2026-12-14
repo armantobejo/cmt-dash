@@ -16,6 +16,14 @@ os.environ["CMT_LANG"] = "en"
 
 import pytest
 
+# The migration removed the FastAPI app; tests that depend on `app` should
+# skip rather than error during collection. Sync-only tests still run.
+try:
+    import app  # noqa: F401
+    _APP_AVAILABLE = True
+except ImportError:
+    _APP_AVAILABLE = False
+
 # The parity-baseline harness (tests/parity/) is a STANDALONE run:
 #     pytest tests/parity -q
 # It seeds its own dataset via import-time env vars that conflict with this
@@ -27,6 +35,37 @@ _ARGSTR = " ".join(sys.argv[1:]).replace("\\", "/")
 _PARITY_MODE = "tests/parity" in _ARGSTR or _ARGSTR.strip().rstrip("/") == "parity"
 if not _PARITY_MODE:
     collect_ignore_glob = ["parity/*"]
+
+# The FastAPI app was intentionally removed during the Laravel cutover
+# (t_e36cd4d9). These test modules reference the removed `src/app.*` package
+# and must be excluded from collection so the remaining tests can run.
+if not _APP_AVAILABLE:
+    collect_ignore = [
+        "test_aging_reports.py",
+        "test_agents_listing.py",
+        "test_auth_logging.py",
+        "test_auth_persistence.py",
+        "test_auth_session.py",
+        "test_container_layout.py",
+        "test_cross_links.py",
+        "test_data_quality_detail.py",
+        "test_db_safety.py",
+        "test_invoice_detail.py",
+        "test_logging.py",
+        "test_logging_middleware.py",
+        "test_rate_by_destination.py",
+        "test_rbac.py",
+        "test_recent_shipments.py",
+        "test_reference_pages.py",
+        "test_reports_new.py",
+        "test_sales_company_filter.py",
+        "test_schema_gate.py",
+        "test_shipments_pagination.py",
+        "test_switcher_dropdown.py",
+        "test_sync_button_click.py",
+        "test_sync_status.py",
+        "test_unpaid_shipments.py",
+    ]
 
 # Test env MUST be set BEFORE importing app modules so they see the temp paths.
 # CMT_USERS is now REQUIRED for startup; test conftests must explicitly set it.
@@ -48,6 +87,10 @@ def _ensure_db_file() -> None:
     """Touch an empty SQLite file so app lifespan doesn't warn at startup."""
     if _PARITY_MODE:
         return  # parity harness owns the DB via tests/parity/conftest.py
+    if not _APP_AVAILABLE:
+        # Sync/schema tests need SQLite tables; use the full schema below.
+        # The FastAPI app itself is gone but SQLite structures are shared.
+        pass
     _TEST_DB.parent.mkdir(parents=True, exist_ok=True)
     _TEST_DB.touch()
     conn = sqlite3.connect(str(_TEST_DB))
@@ -179,6 +222,8 @@ def _ensure_db_file() -> None:
 @pytest.fixture(scope="session")
 def client():
     """Session-scoped FastAPI TestClient."""
+    if not _APP_AVAILABLE:
+        pytest.skip("FastAPI app removed by the Laravel migration")
     from fastapi.testclient import TestClient
     from app.main import app
 
@@ -192,6 +237,8 @@ def _reset_login_rate_limit():
     reuses one IP for the whole session, so the sliding window would
     otherwise accumulate across tests and 429 legitimate logins.
     Production deploys are unaffected — this fixture touches test state only."""
+    if not _APP_AVAILABLE:
+        return
     from app.main import _login_attempts
 
     _login_attempts.clear()
@@ -222,6 +269,8 @@ def _seed_test_data() -> None:
     """
     if _PARITY_MODE:
         return  # parity harness seeds its own dataset via tests/parity/conftest.py
+    if not _APP_AVAILABLE:
+        return  # FastAPI app removed by the Laravel migration
     from app import db as db_mod
 
     db_mod.init_schema()

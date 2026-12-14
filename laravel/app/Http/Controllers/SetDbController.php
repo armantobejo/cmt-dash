@@ -15,6 +15,11 @@ use Illuminate\Http\Request;
  *   lang -> 'id'); responds 303 to the referer (or /); sets a 1-year cookie
  *   (max_age=31536000, samesite=lax, Secure per CMT_COOKIE_SECURE). cmt_db
  *   is NOT HttpOnly (Python parity); cmt_lang neither.
+ *
+ * SC-001-R3: the selected DB is ALSO written to the server-side Laravel
+ * session, which ResolveCompanyDb treats as authoritative. The cmt_db cookie
+ * is retained for capture parity but is inert for any request with a session
+ * selection. POST /set-db is gated to staff+ and CSRF-protected.
  */
 class SetDbController extends Controller
 {
@@ -34,6 +39,12 @@ class SetDbController extends Controller
         // parity). The manager owns this rule; the controller only turns it
         // into an HTTP response.
         $name = $this->manager->isValidName($requested) ? $requested : $this->manager->defaultName();
+
+        // SC-001-R3: bind the choice to the server-side session. Route gate
+        // (staff+) plus the manager's allowlist are the entitlement check;
+        // the cookie below is kept only for capture parity and is ignored by
+        // ResolveCompanyDb when a session selection exists.
+        $request->session()->put('cmt_db', $name);
 
         return $this->switchResponse($request, $this->manager->dbCookie(), $name);
     }
