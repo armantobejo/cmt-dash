@@ -53,13 +53,13 @@
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ $t('Total anomalies') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-export);">{{ count($anomalies) }}</span>
+            <span class="stat-value">{{ count($anomalies) }}</span>
         </div>
     </div>
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ $t('Unbalanced vouchers') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-warning);">
+            <span class="stat-value">
                 {{ collect($anomalies)->where('type', 'unbalanced')->sum('count') }}
             </span>
         </div>
@@ -67,7 +67,7 @@
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ $t('Orphan detail rows') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-warning);">
+            <span class="stat-value">
                 {{ collect($anomalies)->where('type', 'orphan')->sum('count') }}
             </span>
         </div>

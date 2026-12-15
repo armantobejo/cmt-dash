@@ -6,6 +6,54 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* DESIGN.md colors (dark-first) */
+    --color-surface: #212631;
+    --color-surface-raised: #323a49;
+    --color-surface-subtle: #2a303d;
+    --color-border: #323a49;
+    --color-border-subtle: rgba(255, 255, 255, 0.1);
+    --color-text: rgba(255, 255, 255, 0.87);
+    --color-text-muted: rgba(255, 255, 255, 0.6);
+    --color-text-faint: rgba(255, 255, 255, 0.38);
+    --color-primary: #5856d6;
+    --color-accent: #6a5fc1;
+    --color-on-primary: #ffffff;
+    --color-success: #1b9e3e;
+    --color-info: #3399ff;
+    --color-warning: #f9b115;
+    --color-danger: #e55353;
+    --color-shipment-import: #6a5fc1;
+    --color-shipment-export: #db6d28;
+    --color-shipment-domestic: #2ba86f;
+    --color-shipment-trucking: #8aab2f;
+    --color-shipment-breakbulk: #d4567a;
+
+    /* DESIGN.md aliases used by welcome.blade.php SVG + fallback */
+    --cmt-surface: #212631;
+    --cmt-surface-raised: #323a49;
+    --cmt-surface-subtle: #2a303d;
+    --cmt-border: #323a49;
+    --cmt-text: rgba(255, 255, 255, 0.87);
+    --cmt-text-muted: rgba(255, 255, 255, 0.6);
+    --cmt-text-faint: rgba(255, 255, 255, 0.38);
+    --cmt-primary: #5856d6;
+    --cmt-accent: #6a5fc1;
+
+    /* DESIGN.md typography scale */
+    --text-display: 1.75rem;
+    --text-body: 1rem;
+    --text-label: 0.75rem;
+
+    /* DESIGN.md motion: micro 100-120ms, no longer transitions */
+    --default-transition-duration: 120ms;
+    --default-transition-timing-function: ease-out;
+
+    /* DESIGN.md rounded */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-full: 50rem;
 }
