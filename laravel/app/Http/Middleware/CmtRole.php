@@ -23,8 +23,7 @@ class CmtRole
 
         // require_login: anonymous -> 303 /login (FastAPI-style redirect).
         if (! $user->authenticated) {
-            // FastAPI-style anonymous guard: JSON 303 with See Other detail.
-            return new JsonResponse(['detail' => 'See Other'], 303, ['Location' => '/login']);
+            return redirect()->to('/login', 303);
         }
 
         // require_role: below the minimum level -> 403 with the Python detail.

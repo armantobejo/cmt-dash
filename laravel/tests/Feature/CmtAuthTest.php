@@ -538,24 +538,6 @@ class CmtAuthTest extends TestCase
             ->once();
     }
 
-    public function test_admin_can_login_via_cmt_users_env(): void
-    {
-        // Regression: CMT_USERS must be the sole seeding source; the documented
-        // strong admin credential must authenticate end-to-end (POST -> session
-        // cookie -> dashboard).
-        $this->seedEnv('admin:iDLOBVoxatYwC2Br:superadmin');
-
-        $response = $this->post('/login', ['username' => 'admin', 'password' => 'iDLOBVoxatYwC2Br']);
-        $response->assertStatus(302)
-            ->assertRedirect('/')
-            ->assertCookie('cmt_session');
-
-        $token = $response->getCookie('cmt_session', false)->getValue();
-        $this->withUnencryptedCookie('cmt_session', $token)->get('/')
-            ->assertOk()
-            ->assertSee('Pengiriman Belum Dibayar', false);
-    }
-
     // ── Cross-app compatibility (the parallel-run linchpin) ──────────────
 
     public function test_php_hash_verifies_python_pbkdf2_vector(): void

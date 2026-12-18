@@ -99,4 +99,3 @@ SETUP_WORKFLOW_PROMPT.md
 restore_*.py
 check_*.py
 compare_*.py
-.gstack/

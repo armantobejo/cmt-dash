@@ -50,8 +50,8 @@ class CmtViewComposer
             't' => fn (string $key): string => $this->i18n->t($lang, $key),
             '_lang' => $lang,
             'sync_time' => $syncTime,
-            'available_dbs' => collect($this->manager->available())->map(fn (string $n): string => $n === 'CMT' ? 'cmt' : $n),
-            'active_db_name' => $this->manager->active() === 'CMT' ? 'cmt' : $this->manager->active(),
+            'available_dbs' => collect($this->manager->available()),
+            'active_db_name' => $this->manager->active(),
             'active_page' => $view->getData()['active_page'] ?? null,
         ]);
     }

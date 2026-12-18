@@ -207,21 +207,6 @@ abstract class ParitySuiteTestCase extends TestCase
                     ->execute(array_values($row));
             }
         }
-
-        // Eloquent-owned table (App\Models\LedgerEntry): not FoxPro, not a
-        // framework migration, so neither the schema dump nor `migrate` creates
-        // it. Without it every test errors in resetMutableState().
-        $pdo->exec(
-            'CREATE TABLE IF NOT EXISTS gl_ledger_entries ('
-            . 'id INTEGER PRIMARY KEY AUTOINCREMENT,'
-            . 'account_code TEXT NOT NULL,'
-            . 'debit REAL NOT NULL DEFAULT 0,'
-            . 'credit REAL NOT NULL DEFAULT 0,'
-            . 'reference TEXT,'
-            . 'transaction_date TEXT,'
-            . 'created_at TEXT,'
-            . 'updated_at TEXT)'
-        );
     }
 
     /**

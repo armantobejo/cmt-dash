@@ -55,10 +55,8 @@ class ParityBaselineTest extends TestCase
             ],
         ];
 
-        // Test-scoped temp path: parity:capture owns storage/app/parity/laravel.json.
-        // A test run must never clobber the gate's committed artifact.
-        $path = tempnam(sys_get_temp_dir(), 'cmt_parity_feature')
-            ?: storage_path('app/parity/laravel.feature.json');
+        // Write to storage/app/parity/laravel.json
+        $path = storage_path('app/parity/laravel.json');
         File::ensureDirectoryExists(dirname($path));
         File::put($path, json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 

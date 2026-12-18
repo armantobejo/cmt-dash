@@ -10,59 +10,6 @@ import pytest
 from app import aging_service as ag
 from app.aging_buckets import BUCKETS, bucket_for
 
-# Tables the aging reports read. The conftest session fixture seeds rows into
-# these for other test modules, so snapshot them here and put them back after
-# this module finishes — the aging tests need an empty baseline to assert exact
-# totals.
-_REPORT_TABLES = ("INVOICE", "INVOICE_R", "OPRCOST", "OPRCOST_R",
-                  "DRCRFULL", "DRCRFULL_R")
-
-
-def _connect():
-    # Same DB the rest of the suite uses (conftest sets DATABASE_URL before
-    # importing the app; other test modules connect via this env var too).
-    return sqlite3.connect(os.environ["DATABASE_URL"])
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _snapshot_report_tables():
-    conn = _connect()
-    snapshot = {}
-    try:
-        for t in _REPORT_TABLES:
-            try:
-                snapshot[t] = conn.execute(f"SELECT * FROM {t}").fetchall()
-            except sqlite3.OperationalError:
-                continue
-    finally:
-        conn.close()
-    yield
-    conn = _connect()
-    try:
-        for t, rows in snapshot.items():
-            conn.execute(f"DELETE FROM {t}")
-            if rows:
-                placeholders = ",".join("?" * len(rows[0]))
-                conn.executemany(f"INSERT INTO {t} VALUES ({placeholders})", rows)
-        conn.commit()
-    finally:
-        conn.close()
-
-
-@pytest.fixture(autouse=True)
-def _empty_report_tables(_snapshot_report_tables):
-    """Every aging test starts from empty report tables (own seed only)."""
-    conn = _connect()
-    try:
-        for t in _REPORT_TABLES:
-            try:
-                conn.execute(f"DELETE FROM {t}")
-            except sqlite3.OperationalError:
-                continue
-        conn.commit()
-    finally:
-        conn.close()
-
 
 def test_bucket_boundaries():
     assert bucket_for(0) == "0-30"
@@ -176,7 +123,7 @@ def test_page_rendering(client, kind):
     from app.auth import STORE, _hash
     import app.db as db
     db.init_schema()
-    conn = sqlite3.connect(os.environ["DATABASE_URL"])
+    conn = db.get_db()
     try:
         conn.execute("INSERT OR IGNORE INTO users (username, display_name, role, pw_hash, salt, customer_company) VALUES (?,?,?,?,?,?)",
                      ("tester", "Tester", "staff", _hash("pw", "s"), "s", ""))

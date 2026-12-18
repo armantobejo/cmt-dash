@@ -2,8 +2,6 @@
 
 namespace App\Listeners;
 
-use App\Support\CmtAuth;
-use App\Support\CmtUser;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Log;
 
@@ -19,16 +17,9 @@ class LogRequestCompleted
         $response = $event->response;
 
         $username = '';
-        $user = $request->attributes->get('cmt_user');
-        if (! $user instanceof CmtUser) {
-            // Direct (non-middleware) dispatch: resolve the cookie session so
-            // the access log still names the user.
-            $token = (string) $request->cookie((string) config('cmt.session_cookie', 'cmt_session'));
-            $user = $token !== '' && $this->auth instanceof CmtAuth
-                ? $this->auth->userForToken($token)
-                : null;
+        if ($this->auth !== null) {
+            $username = $this->auth->username ?? $this->auth->getUsername() ?? '';
         }
-        $username = $user?->username ?? '';
 
         $channels = config('logging.channels');
         Log::build($channels['cmt.access'])->debug('request', [

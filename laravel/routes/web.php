@@ -18,12 +18,9 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/logout', [AuthController::class, 'logout']);
 
-// ── Company DB + language switchers ─────────────────────────────────────────
+// ── Company DB + language switchers (public POST — KG-3 parity) ─────────────
 
-// SC-001-R3: the tenant switch mutates session-scoped state, so it is no
-// longer public. Staff+ only; CSRF is enforced globally (no $except entry).
-// /set-lang stays public for KG-3 parity — it only changes UI language.
-Route::post('/set-db', [SetDbController::class, 'setDb'])->middleware('cmt.role:staff');
+Route::post('/set-db', [SetDbController::class, 'setDb']);
 Route::post('/set-lang', [SetDbController::class, 'setLang']);
 
 // ── User management (admin+; delete superadmin-only) ────────────────────────
@@ -47,16 +44,12 @@ Route::get('/shipments/detail', [DashboardController::class, 'shipmentDetail'])-
 Route::get('/invoices', [DashboardController::class, 'invoices'])->middleware('cmt.auth');
 Route::get('/invoices/detail', [DashboardController::class, 'invoiceDetail'])->middleware('cmt.auth');
 
-// ── F-24/F-25 A/R receipt & A/P payment reports (login required) ────────
-Route::get('/admin/report/ar-receipt', [DashboardController::class, 'arReceipt'])->middleware('cmt.auth')->name('report.ar-receipt');
-Route::get('/admin/report/ap-payment', [DashboardController::class, 'apPayment'])->middleware('cmt.auth')->name('report.ap-payment');
-
 // ── Ledger (GL) ──────────────────────────────────────────────────────────────
 // Reads & writes: management+ only.
 
-Route::get('/ledger', [LedgerController::class, 'accounts'])->middleware('cmt.auth')->name('ledger.accounts');
+Route::get('/ledger', [LedgerController::class, 'accounts'])->middleware('cmt.role:management')->name('ledger.accounts');
 Route::post('/ledger', [LedgerController::class, 'entriesStore'])->middleware('cmt.role:management')->name('ledger.store');
-Route::get('/ledger/detail', [LedgerController::class, 'detail'])->middleware('cmt.auth')->name('ledger.detail');
+Route::get('/ledger/detail', [LedgerController::class, 'detail'])->middleware('cmt.role:management')->name('ledger.detail');
 Route::get('/ledger/entries', [LedgerController::class, 'entriesIndex'])->middleware('cmt.role:management')->name('ledger.entries.index');
 Route::get('/ledger/entries/{id}', [LedgerController::class, 'entriesShow'])->middleware('cmt.role:management')->whereNumber('id')->name('ledger.entries.show');
 Route::get('/ledger/{id}', [LedgerController::class, 'entriesShow'])->middleware('cmt.role:management')->whereNumber('id')->name('ledger.show');
@@ -67,7 +60,3 @@ Route::get('/sales', [SalesController::class, 'sales'])->middleware('cmt.auth')-
 // ── Sync trigger (management+; real sync arrives in P3) ─────────────────────
 
 Route::post('/sync', [DashboardController::class, 'sync'])->middleware('cmt.role:management');
-
-// ── F-22/F-23 reference/reporting pages (baseline parity placeholders) ──────
-Route::get('/rate-by-destination', [DashboardController::class, 'rateByDestination'])->middleware('cmt.auth')->name('rate.by.destination');
-Route::get('/statement-of-account', [DashboardController::class, 'statementOfAccount'])->middleware('cmt.auth')->name('statement.of.account');

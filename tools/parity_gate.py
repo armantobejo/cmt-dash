@@ -70,13 +70,7 @@ def semantic_invariants(cand: dict) -> list[str]:
                 problems.append(f"{name}/{fixture}: signature not an object")
                 continue
             status = fsig.get("status")
-            # RBAC fixtures are role aggregates (users_status / data_quality_status /
-            # sync_status) in both the Python baseline and the Laravel capture —
-            # no single top-level status exists for those cases.
-            rbac_aggregate = any(
-                k in fsig for k in ("users_status", "data_quality_status", "sync_status")
-            )
-            if status is None and not fsig.get("error") and not rbac_aggregate:
+            if status is None and not fsig.get("error"):
                 problems.append(f"{name}/{fixture}: status null without error")
             # Body expected only on successful (2xx) responses. Redirects (3xx)
             # carry a Location, 404s/errors carry no content — no body required.

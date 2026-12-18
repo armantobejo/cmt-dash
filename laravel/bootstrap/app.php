@@ -34,10 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'cmt.role' => CmtRole::class,
         ]);
 
-        // SC-001-R3: /set-db is gated to staff+ on the route; /set-lang stays
-        // public (KG-3 parity). Both are CSRF-protected: a cross-site POST
-        // cannot switch a victim's active dataset (CWE-639). Both switcher
-        // forms carry @csrf. No route is exempted here except the capture API.
+        // /set-db and /set-lang stay public (KG-3), but ARE CSRF-protected:
+        // a cross-site POST must not switch a victim's cmt_db tenant (CWE-639).
+        // Both switcher forms carry @csrf.
         $middleware->validateCsrfTokens(except: [
             'api/capture/p5',
         ]);

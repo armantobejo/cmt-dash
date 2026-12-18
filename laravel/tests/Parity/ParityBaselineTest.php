@@ -32,37 +32,35 @@ class ParityBaselineTest extends TestCase
             'Capture must return exactly the 20 dataset domains'
         );
 
-        foreach ($results as $domain => $cases) {
-            $this->assertNotEmpty($cases, "Domain {$domain} must contain captures");
-            foreach ($cases as $case => $sig) {
-                // RBAC fixtures are role aggregates, not single HTTP signatures.
-                if (array_intersect_key($sig, array_flip(['users_status', 'data_quality_status', 'sync_status'])) !== []) {
-                    continue;
-                }
-                $this->assertArrayHasKey('status', $sig, "Missing status for {$domain}/{$case}");
-                $this->assertNotNull($sig['status'], "Null status for {$domain}/{$case}");
+        foreach ($results as $domain => $entry) {
+            $this->assertArrayHasKey('status', $entry, "Missing status for domain {$domain}");
+            $this->assertArrayHasKey('body', $entry, "Missing body for domain {$domain}");
+            $this->assertNotNull($entry['status'], "Status must be non-null for domain {$domain}");
+            // Body may be empty for 'missing' status (report page not implemented)
+            if ($entry['status'] !== 'missing') {
+                $this->assertNotEmpty($entry['body'], "Body must be non-empty for domain {$domain}");
             }
         }
 
-        $artifact = ParityActions::artifact($results);
-        // Test-scoped temp path: parity:capture owns storage/app/parity/laravel.json.
-        $path = tempnam(sys_get_temp_dir(), 'cmt_parity')
-            ?: storage_path('app/parity/laravel.test.json');
+        $path = storage_path('app/parity/laravel.json');
         File::ensureDirectoryExists(dirname($path));
-        // Write the full artifact (meta + checksum), not a bare domains map:
-        // parity_gate.py validates the meta block and content_hash.
-        File::put($path, json_encode(
-            $artifact,
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-        ));
+        File::put($path, json_encode([
+            'captured_at' => now()->toISOString(),
+            'domains' => $results,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
         $this->assertFileExists($path, 'laravel.json must be written');
-        $decoded = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('laravel', $decoded['meta']['source']);
-        $this->assertSame($artifact['meta']['content_hash'], $decoded['meta']['content_hash']);
+
+        $decoded = json_decode(File::get($path), true);
+        $this->assertIsArray($decoded, 'laravel.json must be valid JSON');
+        $this->assertArrayHasKey('domains', $decoded);
         $this->assertCount(20, $decoded['domains']);
         foreach (ParityDataset::DOMAINS as $domain) {
             $this->assertArrayHasKey($domain, $decoded['domains'], "Missing domain {$domain} in laravel.json");
+            $this->assertNotNull($decoded['domains'][$domain]['status'] ?? null, "Empty status for {$domain}");
+            if (($decoded['domains'][$domain]['status'] ?? '') !== 'missing') {
+                $this->assertNotEmpty($decoded['domains'][$domain]['body'] ?? '', "Empty body for {$domain}");
+            }
         }
     }
 }

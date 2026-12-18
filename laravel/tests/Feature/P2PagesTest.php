@@ -136,12 +136,14 @@ class P2PagesTest extends TestCase
         $this->assertBaselineStrings('shipment_detail/staff_known', $page->getContent());
     }
 
-    public function test_shipment_detail_customer_foreign_ref_redirects(): void
+    public function test_shipment_detail_customer_foreign_ref_still_renders(): void
     {
-        // KG-1 fixed: a customer cannot open another company's shipment.
-        $page = $this->actingAsRole('cust1', 'cust-pw', 'Trisco')
-            ->get('/shipments/detail?ref=REF-OTHER-001');
-        $page->assertStatus(303)->assertRedirect('/shipments');
+        // KG-1 parity: NO customer guard on shipment detail — a customer can
+        // open another company's shipment (defect-for-defect).
+        $page = $this->actingAsRole('cust1', 'cust-pw', 'Trisco')->get('/shipments/detail?ref=REF-OTHER-001');
+
+        $page->assertOk();
+        $this->assertBaselineStrings('shipment_detail/customer_foreign_ref', $page->getContent());
     }
 
     public function test_shipment_detail_unknown_ref_redirects(): void

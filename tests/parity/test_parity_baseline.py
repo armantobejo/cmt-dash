@@ -188,14 +188,14 @@ def capture_shipments(client) -> dict:
 
 
 def capture_shipment_detail(client) -> dict:
-    """F-06 (+KG-1 FIXED): staff opens any shipment; customer foreign ref -> 303."""
+    """F-06 (+KG-1): staff opens any shipment; customer hits the unguarded ref."""
     out = {}
     login(client, "staff")
     out["staff_known"] = page_signature(client.get("/shipments/detail", params={"ref": D["ref"]}))
     out["unknown_ref"] = page_signature(client.get("/shipments/detail", params={"ref": "REF-NOTHING"}))
     logout(client)
     login(client, "customer")
-    out["customer_foreign_ref"] = page_signature(  # KG-1: guarded, like /invoices/detail
+    out["customer_foreign_ref"] = page_signature(  # KG-1: no guard in Python
         client.get("/shipments/detail", params={"ref": D["ref3"]}))
     logout(client)
     return out
@@ -531,13 +531,12 @@ def test_baseline_written():
             "content_hash": content_hash,
             "features_covered": covered,
             "known_gaps": {
-
+                "KG-1": "shipment detail has no customer guard (captured as-is)",
                 "KG-2": "api/summary not company-filtered (captured as-is)",
                 "KG-3": "set-lang/set-db are public POSTs (captured as-is)",
                 "KG-4": "invoice status filters live on /shipments (reflected in captures)",
             },
             "fixed_bugs": {
-                "KG-1": "shipment detail had no customer guard — fixed 2026-11-25 in both apps; a customer-role foreign ref now redirects 303 to /shipments",
                 "KG-5": "get_invoice_detail was missing (/invoices/detail 500) — implemented 2026-09-22; baseline captures the working page",
                 "KG-6": "get_summary company-filter SQL was invalid (customer dashboard 500) — fixed 2026-09-22; baseline captures the working page",
             },
