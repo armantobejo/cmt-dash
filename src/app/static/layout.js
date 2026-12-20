@@ -72,7 +72,7 @@ document.addEventListener('click', function (e) {
 
 // Sync button: POST /sync via fetch, show inline result.
 // ponytail: blocks until done. Add SSE when sync exceeds 10s.
-window.cmSyncSubmit = function (form) {
+function cmSyncSubmit(form) {
     const btn = document.getElementById('sync-btn');
     const label = document.getElementById('sync-btn-label');
     const out = document.getElementById('sync-result');
@@ -82,7 +82,8 @@ window.cmSyncSubmit = function (form) {
     if (label) label.textContent = t('progress');
     if (out) out.textContent = '';
 
-    fetch('/sync', { method: 'POST', credentials: 'same-origin' })
+    const csrfToken = form.querySelector('input[name="csrf_token"]').value;
+    fetch('/sync', { method: 'POST', credentials: 'same-origin', body: new URLSearchParams({ csrf_token: csrfToken }) })
         .then(function (r) {
             return r.json().then(function (body) { return { status: r.status, body: body }; });
         })
@@ -104,4 +105,4 @@ window.cmSyncSubmit = function (form) {
             if (label) label.textContent = orig;
         });
     return false;
-};
+}
