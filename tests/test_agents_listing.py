@@ -1,4 +1,5 @@
 import pytest
+import re
 import sqlite3
 
 @pytest.fixture
@@ -200,10 +201,10 @@ class TestAgentsListingPage:
 
         all_codes = set()
         for page_text in [p1, p2, p3]:
-            for line in page_text.split("\n"):
-                if "font-monospace" in line:
-                    code = line.split(">")[1].split("<")[0]
-                    all_codes.add(code)
+            for row in page_text.split("<tr>")[1:]:
+                m = re.search(r'<td class="col-ref">([^<]*)</td>', row)
+                if m and m.group(1).strip():
+                    all_codes.add(m.group(1).strip())
 
         assert len(all_codes) == 5
 
@@ -245,7 +246,7 @@ class TestAgentsListingContract:
 
     def test_code_field_matches(self, seeded_agents):
         r = seeded_agents.get("/agents")
-        assert "font-monospace" in r.text
+        assert 'class="col-ref"' in r.text
         assert "A01" in r.text
         assert "A02" in r.text
 

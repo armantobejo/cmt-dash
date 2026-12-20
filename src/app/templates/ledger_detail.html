@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
 
 {% macro _idr_amount(row) -%}
     {%- set ccy = (row.CURRENCY or '')|upper -%}
@@ -20,7 +21,7 @@
         <h3 class="mb-0">
             <a href="/ledger" class="text-decoration-none text-body">{{ _t('Chart of Accounts') }}</a>
             <i class="bi bi-chevron-right mx-1 small text-muted"></i>
-            <span class="text-body-secondary">{{ detail.account.KD_ACCOUNT }}</span>
+            <span class="text-body-secondary col-ref">{{ detail.account.KD_ACCOUNT }}</span>
         </h3>
         <span class="fs-5 fw-semibold">{{ detail.account.NM_ACCOUNT or '' }}</span>
         <span class="ms-2">
@@ -36,7 +37,7 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap gap-4 small">
-            <div><span class="text-body-secondary">{{ _t('Code') }}:</span> <strong class="font-monospace">{{ detail.account.KD_ACCOUNT }}</strong></div>
+            <div><span class="text-body-secondary">{{ _t('Code') }}:</span> <strong class="col-ref">{{ detail.account.KD_ACCOUNT }}</strong></div>
             <div><span class="text-body-secondary">{{ _t('Normal Bal') }}:</span> <strong>{{ detail.account.SLD_NORMAL or '-' }}</strong></div>
             <div><span class="text-body-secondary">{{ _t('Active') }}:</span>
                 {% if detail.account.ACTIVE == 'Y' %}
@@ -112,7 +113,7 @@
                             <span class="badge bg-secondary-subtle text-secondary">{{ row.MODUL }}</span>
                         {% endif %}
                     </td>
-                    <td class="font-monospace small">{{ row.REF_NO or '-' }}</td>
+                    <td class="col-ref small">{{ row.REF_NO or '-' }}</td>
                     <td>{{ row.URAIAN or '-' }}</td>
                     <td class="text-end text-nowrap">
                         {% if row.DK == 'D' %}{{ _idr_amount(row) }}{% endif %}
@@ -124,7 +125,7 @@
                 </tr>
                 {% endfor %}
                 {% if not detail.rows %}
-                <tr><td colspan="7" class="text-center text-body-secondary py-4">{{ _t('No journal entries found.') }}</td></tr>
+                <tr><td colspan="7" class="py-4">{{ empty_row_body(_t('No journal entries found.')) }}</td></tr>
                 {% endif %}
             </tbody>
             {% if detail.rows %}

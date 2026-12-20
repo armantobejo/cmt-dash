@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h4 class="mb-0">{{ _t('User Management') }}</h4>
-    <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#userForm"
+    <button class="btn btn-sm btn-primary" type="button" data-coreui-toggle="collapse" data-coreui-target="#userForm"
             aria-expanded="{{ 'true' if editing else 'false' }}">
         <i class="bi bi-plus-lg me-1"></i>{{ _t('Add User') }}
     </button>
@@ -11,7 +12,7 @@
 {% if error %}
 <div class="alert alert-danger alert-dismissible fade show" role="alert">
     {{ error }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <button type="button" class="btn-close" data-coreui-dismiss="alert"></button>
 </div>
 {% endif %}
 
@@ -83,59 +84,56 @@
 </div>
 
 <!-- User table -->
-<div class="table-responsive">
-    <table class="table table-striped table-hover table-sm align-middle mb-0">
-        <thead class="table-dark">
-            <tr>
-                <th>#</th>
-                <th>{{ _t('Username') }}</th>
-                <th>{{ _t('Display Name') }}</th>
-                <th>{{ _t('Role') }}</th>
-                <th>{{ _t('Company') }}</th>
-                <th>{{ _t('Created') }}</th>
-                <th class="text-end">{{ _t('Actions') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for u in users %}
-            <tr>
-                <td>{{ u.id }}</td>
-                <td>{{ u.username }}</td>
-                <td>{{ u.display_name or '—' }}</td>
-                <td>
-                    <span class="badge
-                        {% if u.role == 'superadmin' %}bg-danger
-                        {% elif u.role == 'admin' %}bg-warning text-dark
-                        {% elif u.role == 'management' %}bg-info text-dark
-                        {% elif u.role == 'staff' %}bg-secondary
-                        {% else %}bg-light text-dark{% endif %}">
-                        {{ u.role }}
-                    </span>
-                </td>
-                <td>{{ u.customer_company or '—' }}</td>
-                <td>{{ u.created_at[:10] if u.created_at else '—' }}</td>
-                <td class="text-end text-nowrap">
-                    <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ _t('Edit') }}" aria-label="{{ _t('Edit') }}">
-                        <i class="bi bi-pencil"></i>
-                    </a>
-                    {% if user.role == 'superadmin' and u.username != user.username %}
-                    <form method="post" action="/users/{{ u.id }}/delete" class="d-inline"
-                          onsubmit="return confirm('{{ _t('Delete this user?') }}')">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _t('Delete') }}" aria-label="{{ _t('Delete') }}">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </form>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ _t('Username') }}</th>
+                        <th>{{ _t('Display Name') }}</th>
+                        <th>{{ _t('Role') }}</th>
+                        <th>{{ _t('Company') }}</th>
+                        <th>{{ _t('Created') }}</th>
+                        <th class="text-end">{{ _t('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>{{ u.id }}</td>
+                        <td class="col-ref">{{ u.username }}</td>
+                        <td>{{ u.display_name or '—' }}</td>
+                        <td>
+                            <span class="badge bg-{{ role_badge_class(u.role) }} {{ role_text_class(u.role) }}">
+                                {{ u.role }}
+                            </span>
+                        </td>
+                        <td>{{ u.customer_company or '—' }}</td>
+                        <td class="text-nowrap">{{ u.created_at[:10] if u.created_at else '—' }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ _t('Edit') }}" aria-label="{{ _t('Edit') }}">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            {% if user.role == 'superadmin' and u.username != user.username %}
+                            <form method="post" action="/users/{{ u.id }}/delete" class="d-inline"
+                                  onsubmit="return confirm('{{ _t('Delete this user?') }}')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _t('Delete') }}" aria-label="{{ _t('Delete') }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not users %}
+                    <tr><td colspan="7" class="p-4">{{ empty_row_body(_t('No users found.')) }}</td></tr>
                     {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-            {% if not users %}
-            <tr>
-                <td colspan="7" class="text-center text-body-secondary py-4">{{ _t('No users found.') }}</td>
-            </tr>
-            {% endif %}
-        </tbody>
-    </table>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 {% endblock %}

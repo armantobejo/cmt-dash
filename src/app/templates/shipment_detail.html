@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_state with context %}
 
 {% block content %}
 {# ── Header ─────────────────────────────────────────────── #}
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div>
         <a href="/shipments" class="text-body-secondary text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>{{ _t('Shipments') }}</a>
         <h3 class="mb-0 mt-1">{{ ref }}</h3>
@@ -24,7 +25,7 @@
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">{{ _t('Manifest') }}</span>
-        <span class="small text-body-secondary">{{ _t('Source table') }}: {{ detail.manifest_source_table }}</span>
+        <span class="small text-body-secondary">{{ _t('Source table') }}: <span class="db-stem">{{ detail.manifest_source_table }}</span></span>
     </div>
     <div class="card-body">
         {% if detail.manifest_status == 'pending ingest' %}
@@ -75,7 +76,7 @@
         <span>{{ _t('Shipment Info') }}</span>
         {% if detail.header.GP_RP is not none %}
         <span class="fs-6 {% if detail.header.GP_RP >= 0 %}text-success{% else %}text-danger{% endif %}">
-            {{ _t('Gross Profit') }}: Rp {{ "{:,.0f}".format(detail.header.GP_RP|float) }}
+            {{ _t('Gross Profit') }}: {{ detail.header.GP_RP|money('idr') }}
         </span>
         {% endif %}
     </div>
@@ -169,29 +170,29 @@
           <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
             <span>{{ title }}</span>
             <span class="small text-body-secondary">
-              {{ _t('Source table') }}: <code>{{ source_table }}</code>
+              {{ _t('Source table') }}: <span class="db-stem">{{ source_table }}</span>
             </span>
           </div>
           <div class="card-body p-0">
             {% if not groups %}
-            <p class="text-muted-custom p-3 mb-0">{{ _t('No lines.') }}</p>
+            {{ empty_state(_t('No lines.')) }}
             {% else %}
             {% for g in groups %}
             <div class="border-bottom last-border-0 px-3 py-2">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <div class="fw-semibold">{{ g.label }}{% if g.sub %} <span class="small text-body-secondary">{{ g.sub }}</span>{% endif %}</div>
-                {% if g.total is not none %}<div class="text-end">{{ g.total }}</div>{% endif %}
+                {% if g.total is not none %}<div class="text-end text-nowrap">{{ g.total|money('idr') }}</div>{% endif %}
               </div>
               {% if g.lines %}
               <div class="table-responsive">
                   <table class="table table-striped table-hover table-sm align-middle mb-0">
-                <thead><tr>{% for c in cols %}<th class="{{ 'text-end' if c.align=='right' }}">{{ c.label }}</th>{% endfor %}</tr></thead>
+                <thead><tr>{% for c in cols %}<th class="{{ 'text-end text-nowrap' if c.align=='right' }}">{{ c.label }}</th>{% endfor %}</tr></thead>
                 <tbody>
                   {% for it in g.lines %}
                   <tr>
                     {% for c in cols %}
                     {% set v = it[c.key] %}
-                    <td class="{{ 'text-end' if c.align=='right' }}">
+                    <td class="{{ 'text-end text-nowrap' if c.align=='right' }}">
                       {% if v is none %}-
                       {% elif c.fmt == 'auto' and c.cur_key %}{{ (v|money('idr')) if (it[c.cur_key] or '') == 'RP' else (v|money('usd')) }}
                       {% elif c.fmt == 'usd' %}{{ v|money('usd') }}
@@ -320,8 +321,8 @@
         {# ── Empty state ──────────────────────────────────────────── #}
         {% if not detail.opr_headers and not detail.invoices and not detail.debit_notes_fcl and not detail.debit_notes_lcl and not detail.credit_notes_fcl and not detail.credit_notes_lcl %}
         <div class="card mb-4">
-            <div class="card-body text-center p-4 text-muted-custom">
-                {{ _t('No detail data available.') }}
+            <div class="card-body">
+                {{ empty_state(_t('No detail data available.')) }}
             </div>
         </div>
         {% endif %}

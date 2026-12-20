@@ -5,6 +5,26 @@
    Applied globally: all templates load this sheet last (base.html + login.html).
    ========================================================================== */
 
+/* ── FONTS — IBM Plex Sans, self-hosted (the CSP allows 'self' only) ───────
+   Same files Google Fonts serves for 400/500/600 (one variable face); latin +
+   latin-ext subsets. Chinese/other scripts fall through to the system stack. */
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("/static/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("/static/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ── TOKENS ─────────────────────────────────────────────────────────────── */
 :root {
     /* Brand — one purple family carries brand and interaction (DESIGN.md §Colors) */
@@ -108,7 +128,7 @@ body {
 /* Reference numbers, account codes and DB stems use the mono stack with
    tabular figures so columns line up digit-for-digit. */
 .num,
-.table .col-ref,
+.col-ref,
 .table td.num,
 .db-stem {
     font-family: var(--font-mono);
@@ -163,7 +183,7 @@ h6 { font-size: 1rem; }
 .table .text-end,
 .stat-value,
 .dq-total-row td { font-variant-numeric: tabular-nums; }
-.money-cell { text-align: right; white-space: nowrap; }
+.money-cell { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ── LINKS ─────────────────────────────────────────────────────────────── */
 a {
@@ -250,7 +270,7 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     font-size: 0.875rem;
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--color-surface-subtle);
     color: var(--color-text);
 }
@@ -364,6 +384,15 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     box-shadow: 0 1px 0 color-mix(in srgb, #000 35%, transparent);
 }
 /* Module + status badges: -subtle background with matching text, both themes */
+/* Bootstrap's .bg-*-subtle utilities resolve --bs-*-bg-subtle, which CoreUI does
+   not define per theme — so the utility would stay pale-green in dark mode.
+   Map them onto the theme's -subtle / -on-subtle pairs (same as the .badge.bg-*
+   rules above) so every "badge bg-x-subtle text-x" pair passes both themes. */
+.badge.bg-success-subtle { background: var(--color-success-subtle) !important; color: var(--color-success-on-subtle) !important; }
+.badge.bg-info-subtle { background: var(--color-info-subtle) !important; color: var(--color-info-on-subtle) !important; }
+.badge.bg-warning-subtle { background: var(--color-warning-subtle) !important; color: var(--color-warning-on-subtle) !important; }
+.badge.bg-danger-subtle { background: var(--color-danger-subtle) !important; color: var(--color-danger-on-subtle) !important; }
+.badge.bg-secondary-subtle { background: var(--color-secondary-subtle) !important; color: var(--color-text-muted) !important; }
 .badge.bg-success, .badge-success-subtle { background: var(--color-success-subtle); color: var(--color-success-on-subtle); }
 .badge.bg-info, .badge-info-subtle { background: var(--color-info-subtle); color: var(--color-info-on-subtle); }
 .badge.bg-warning, .badge-warning-subtle { background: var(--color-warning-subtle); color: var(--color-warning-on-subtle); }
@@ -501,6 +530,15 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     display: block;
 }
 .stat-value--sm { font-size: 1.5rem; }
+/* Meta line under the value (IDR equivalent, row count): order 3 keeps the
+   label(1) → value(2) → meta(3) reading order the design calls for. */
+.stat-sub {
+    order: 3;
+    display: block;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
 .stat-value--accent { color: var(--color-link); }
 .stat-value--success { color: var(--color-success); }
 .stat-value--warning { color: var(--color-warning); }
@@ -574,7 +612,7 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     border-radius: 0;
     color: var(--color-text-muted);
     font-weight: 500;
-    font-size: 0.875rem;
+    font-size: 1rem;
     background: transparent;
     transition: background-color var(--dur-micro) var(--ease-out),
                 color var(--dur-micro) var(--ease-out),
@@ -624,14 +662,14 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     text-transform: uppercase;
     border-left: 3px solid transparent;
     background: transparent;
     min-height: 44px;
     transition: color var(--dur-micro) var(--ease-out);
 }
-.nav-group-toggle:hover { color: var(--color-text-muted); border-left-color: var(--color-primary); }
+.nav-group-toggle:hover { color: var(--color-text); border-left-color: var(--color-primary); }
 .nav-group { border-top: 1px solid var(--color-border-subtle); padding-top: 0; }
 
 /* Revealed sub-menu — inset block so children read as a nested block.
@@ -730,6 +768,16 @@ a:hover { color: var(--color-link); text-decoration: underline; }
     .card-header form .form-control { min-height: 44px; }
     .table thead th a { display: inline-block; padding: var(--space-sm) var(--space-xs); }
 }
+
+/* ── MOTION BUDGET ──────────────────────────────────────────────────────── */
+/* DESIGN.md §Motion: micro 100-120ms for hover/active, no longer transitions
+   anywhere. CoreUI/Bootstrap ship .collapsing (350ms) and .fade (150ms) —
+   clamp both to the micro budget so group collapse and alert fade stay inside it. */
+.collapsing,
+.fade {
+    transition-duration: var(--dur-micro) !important;
+}
+.collapse:not(.show) { transition: none; }
 
 /* ── REDUCED MOTION ────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

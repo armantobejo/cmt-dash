@@ -217,6 +217,7 @@ class SecurityHeadersMiddleware:
                     b"default-src 'self' 'unsafe-inline'; "
                     b"script-src 'self' 'unsafe-inline'; "
                     b"style-src 'self' 'unsafe-inline'; "
+                    b"font-src 'self'; "
                     b"img-src 'self' data:; "
                     b"connect-src 'self'"
                 )
@@ -270,9 +271,18 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.filters["money"] = _money
 templates.env.filters["num"] = _num_plain
 
-from .template_helpers import badge_class, anomaly_label
+from .template_helpers import (
+    badge_class,
+    badge_text_class,
+    anomaly_label,
+    role_badge_class,
+    role_text_class,
+)
 templates.env.globals["badge_class"] = badge_class
+templates.env.globals["badge_text_class"] = badge_text_class
 templates.env.globals["anomaly_label"] = anomaly_label
+templates.env.globals["role_badge_class"] = role_badge_class
+templates.env.globals["role_text_class"] = role_text_class
 
 from .i18n import t as _t, lang_from_request  # noqa: E402
 

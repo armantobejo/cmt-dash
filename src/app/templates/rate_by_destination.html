@@ -10,29 +10,35 @@
     <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Search') }}</label><input type="text" name="search" class="form-control form-control-sm" value="{{ search }}"></div>
     <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
   </form></div></div>
-<div id="state" class="text-body-secondary small mb-2"></div>
+<div class="card">
+<div class="card-body p-0">
+<div id="state" class="text-body-secondary small px-3 py-2"></div>
 <div class="table-responsive"><table class="table table-striped table-hover table-sm align-middle mb-0" id="rbd-table">
 <thead><tr>
-  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Code') }}</a></th>
-  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Name') }}</a></th>
-  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="city">{{ _t('City Code') }}</a></th>
-  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="city">{{ _t('City Name') }}</a></th>
-  <th class="text-end">{{ _t('LCL (m³)') }}</th>
-  <th class="text-end">{{ _t('MIN') }}</th>
-  <th class="text-end">{{ _t('D20') }}</th>
-  <th class="text-end">{{ _t('D40') }}</th>
-  <th class="text-end">{{ _t('D40HQ') }}</th>
-  <th class="text-end">{{ _t('D45') }}</th>
+  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Code') }} <i class="bi bi-chevron-expand" aria-hidden="true"></i></a></th>
+  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="code">{{ _t('Agent Name') }} <i class="bi bi-chevron-expand" aria-hidden="true"></i></a></th>
+  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="city">{{ _t('City Code') }} <i class="bi bi-chevron-expand" aria-hidden="true"></i></a></th>
+  <th><a href="#" class="sort-link text-decoration-none text-body" data-sort="city">{{ _t('City Name') }} <i class="bi bi-chevron-expand" aria-hidden="true"></i></a></th>
+  <th class="text-end text-nowrap">{{ _t('LCL (m³)') }}</th>
+  <th class="text-end text-nowrap">{{ _t('MIN') }}</th>
+  <th class="text-end text-nowrap">{{ _t('D20') }}</th>
+  <th class="text-end text-nowrap">{{ _t('D40') }}</th>
+  <th class="text-end text-nowrap">{{ _t('D40HQ') }}</th>
+  <th class="text-end text-nowrap">{{ _t('D45') }}</th>
 </tr></thead>
-<tbody id="rows"><tr><td colspan="10" class="text-center text-body-secondary">{{ _t('Loading…') }}</td></tr></tbody></table></div>
-<p class="small text-body-secondary mt-2" id="rate-unit">{{ _t('Rate unit: per container (LCL = per m³, MIN/D20/D40/D40HQ/D45 = per container)') }}</p>
-<div class="d-flex align-items-center justify-content-between mt-2">
-  <div id="pageinfo" class="small text-body-secondary"></div>
-  <ul class="pagination pagination-sm mb-0">
-    <li class="page-item" id="prev"><a href="#" class="page-link">{{ _t('Previous') }}</a></li>
-    <li class="page-item" id="next"><a href="#" class="page-link">{{ _t('Next') }}</a></li>
-  </ul>
+<tbody id="rows"><tr><td colspan="10" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="small text-body-secondary">{{ _t('Loading…') }}</div></div></td></tr></tbody></table></div>
 </div>
+<div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div id="pageinfo" class="small text-body-secondary"></div>
+  <nav aria-label="{{ _t('Pagination') }}">
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item" id="prev"><a href="#" class="page-link" aria-label="{{ _t('Previous') }}"><i class="bi bi-chevron-left"></i></a></li>
+    <li class="page-item" id="next"><a href="#" class="page-link" aria-label="{{ _t('Next') }}"><i class="bi bi-chevron-right"></i></a></li>
+  </ul>
+  </nav>
+</div>
+</div>
+<p class="small text-body-secondary mt-2" id="rate-unit">{{ _t('Rate unit: per container (LCL = per m³, MIN/D20/D40/D40HQ/D45 = per container)') }}</p>
 <script>
 function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
 const form=document.getElementById('filters');const state=document.getElementById('state');const rowsEl=document.getElementById('rows');
@@ -70,7 +76,7 @@ async function load(){
 function render(data){
   const items=data.rows||[];
   if(!items.length){
-    rowsEl.innerHTML='<tr><td colspan="'+COLS+'" class="text-center text-body-secondary">{{ _t("No data") }}</td></tr>';
+    rowsEl.innerHTML='<tr><td colspan="'+COLS+'" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="fw-semibold">{{ _t("No data") }}</div><div class="small text-body-secondary">{{ _t("Nothing to show yet.") }}</div></div></td></tr>';
     state.textContent='{{ _t("No data") }}';
   }else{
     rowsEl.innerHTML=items.map(r=>
@@ -92,10 +98,25 @@ function render(data){
   const page=data.page||1, ps=data.per_page||50, total=data.total||0;
   const pages=Math.max(1,Math.ceil(total/ps));
   pageInfo.textContent='{{ _t("Page") }} '+page+' / '+pages;
+  document.querySelectorAll('.sort-link').forEach(a=>{
+    const ic=a.querySelector('i');
+    if(!ic) return;
+    ic.className = (a.dataset.sort===query.sort)
+      ? ('bi ' + (query.sort_dir==='desc' ? 'bi-chevron-down' : 'bi-chevron-up'))
+      : 'bi bi-chevron-expand';
+  });
   prevEl.classList.toggle('disabled',page<=1);
   nextEl.classList.toggle('disabled',page>=pages);
   if(page<=1) prevEl.classList.add('disabled'); else prevEl.classList.remove('disabled');
   if(page>=pages) nextEl.classList.add('disabled'); else nextEl.classList.remove('disabled');
+  document.querySelectorAll('.page-item.num').forEach(el=>el.remove());
+  const from=Math.max(1,page-2), to=Math.min(pages,page+2);
+  for(let p=from;p<=to;p++){
+    const li=document.createElement('li');
+    li.className='page-item num'+(p===page?' active':'');
+    li.innerHTML='<a href="#" class="page-link" data-page="'+p+'">'+p+'</a>';
+    nextEl.parentNode.insertBefore(li,nextEl);
+  }
 }
 form.addEventListener('submit',(e)=>{
   e.preventDefault();
@@ -123,6 +144,13 @@ nextEl.addEventListener('click',(e)=>{
   e.preventDefault();
   if(nextEl.classList.contains('disabled')) return;
   query.page=parseInt(query.page,10)+1;
+  load();
+});
+nextEl.parentNode.addEventListener('click',(e)=>{
+  const a=e.target.closest('a[data-page]');
+  if(!a) return;
+  e.preventDefault();
+  query.page=parseInt(a.dataset.page,10);
   load();
 });
 load();

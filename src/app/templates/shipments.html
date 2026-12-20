@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
 {% macro dual(usd, idr) -%}
     {% if usd is none and idr is none %}-
     {% else %}
@@ -45,7 +46,7 @@
                     <th>
                         <a href="?page=1&q={{ search|urlencode }}&sort={{ key }}&dir={{ next_dir }}{% if type_filter %}&type={{ type_filter }}{% endif %}{% if invoice_filter %}&invoice={{ invoice_filter }}{% endif %}" class="text-decoration-none text-body">
                             {{ label }}
-                            {% if sort == key %}{% if sort_dir == 'asc' %}<i class="bi bi-caret-up-fill"></i>{% else %}<i class="bi bi-caret-down-fill"></i>{% endif %}{% endif %}
+                            {% if sort == key %}{% if sort_dir == 'asc' %}<i class="bi bi-chevron-up"></i>{% else %}<i class="bi bi-chevron-down"></i>{% endif %}{% endif %}
                         </a>
                     </th>
                     {%- endmacro %}
@@ -59,7 +60,7 @@
                     <th class="text-end">{{ _t('Invoice') }}</th>
                     <th class="text-end">{{ _t('Inv Payment') }}</th>
                     {% if user.role != 'customer' %}
-                    <th class="text-end">DNCN</th>
+                    <th class="text-end">{{ _t('DNCN') }}</th>
                     <th class="text-end">{{ _t('DNCN Settlement') }}</th>
                     {% endif %}
                 </tr>
@@ -67,7 +68,7 @@
             <tbody>
                 {% for s in shipments.rows %}
                 <tr{% if user.role != 'customer' %} onclick="window.location='/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}'" style="cursor:pointer"{% endif %}>
-                    <td>{% if user.role != 'customer' %}<a href="/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ s.REFSHITMEN or '-' }}</a>{% else %}{{ s.REFSHITMEN or '-' }}{% endif %}</td>
+                    <td class="col-ref">{% if user.role != 'customer' %}<a href="/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ s.REFSHITMEN or '-' }}</a>{% else %}{{ s.REFSHITMEN or '-' }}{% endif %}</td>
                     <td>
                         {% if s.KIND == 'I' %}<span class="badge badge-import">{{ _t('Import') }}</span>
                         {% elif s.KIND == 'E' %}<span class="badge badge-export">{{ _t('Export') }}</span>
@@ -78,7 +79,7 @@
                         {% endif %}
                     </td>
                     <td class="text-truncate" style="max-width: 18rem" title="{{ s.CUSTOMER }}">{{ s.CUSTOMER or '-' }}</td>
-                    {% if user.role == 'customer' %}<td>{{ s.NOINVOICE or '-' }}</td>{% endif %}
+                    {% if user.role == 'customer' %}<td class="col-ref">{{ s.NOINVOICE or '-' }}</td>{% endif %}
                     <td class="text-nowrap">{{ s.DATE or '-' }}</td>
                     {% if user.role != 'customer' %}
                     <td class="text-end text-nowrap">
@@ -101,16 +102,21 @@
                     {% endif %}
                 </tr>
                 {% else %}
-                <tr><td colspan="{{ 9 if user.role != 'customer' else 7 }}" class="text-center text-body-secondary py-4">{{ _t('No shipments found.') }}</td></tr>
+                <tr><td colspan="{{ 9 if user.role != 'customer' else 7 }}" class="py-4">{{ empty_row_body(_t('No shipments found.')) }}</td></tr>
                 {% endfor %}
             </tbody>
             </table>
         </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small">
+            {{ _t('Page') }} {{ shipments.page }} / {{ shipments.pages }} &middot; {{ shipments.total }} {{ _t('shipments') }}
+        </div>
         {% if shipments.pages > 1 %}
-        <nav aria-label="Shipments pagination">
-            <ul class="pagination pagination-sm justify-content-center my-2">
+        <nav aria-label="{{ _t('Pagination') }}">
+            <ul class="pagination pagination-sm mb-0">
                 <li class="page-item {% if shipments.page <= 1 %}disabled{% endif %}">
-                    <a class="page-link" href="{{ page_url(shipments.page - 1) }}">{{ _t('Previous') }}</a>
+                    <a class="page-link" href="{% if shipments.page > 1 %}{{ page_url(shipments.page - 1) }}{% else %}#{% endif %}" aria-label="{{ _t('Previous') }}"><i class="bi bi-chevron-left"></i></a>
                 </li>
                 {% for p in page_nums %}
                 <li class="page-item {% if p == shipments.page %}active{% endif %}">
@@ -118,14 +124,11 @@
                 </li>
                 {% endfor %}
                 <li class="page-item {% if shipments.page >= shipments.pages %}disabled{% endif %}">
-                    <a class="page-link" href="{{ page_url(shipments.page + 1) }}">{{ _t('Next') }}</a>
+                    <a class="page-link" href="{% if shipments.page < shipments.pages %}{{ page_url(shipments.page + 1) }}{% else %}#{% endif %}" aria-label="{{ _t('Next') }}"><i class="bi bi-chevron-right"></i></a>
                 </li>
             </ul>
         </nav>
         {% endif %}
-        <div class="px-3 pb-2 small text-body-secondary">
-            {{ _t('Page') }} {{ shipments.page }} / {{ shipments.pages }} &middot; {{ shipments.total }} {{ _t('shipments') }}
-        </div>
     </div>
 </div>
 {% endblock %}

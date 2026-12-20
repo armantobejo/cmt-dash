@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_state with context %}
 
 {% block content %}
 <h3 class="mb-4">{{ _t('Sales Dashboard') }}</h3>
@@ -17,10 +18,12 @@
                 {% if summary.outstanding_usd is not none %}{{ summary.outstanding_usd | money('usd') }}{% else %}-{% endif %}
             </span>
             <span class="stat-label">{{ _t('Outstanding') }}</span>
-            {% if summary.outstanding_idr is not none and summary.outstanding_idr != 0 %}
-            <span class="small text-muted-custom">{{ summary.outstanding_idr | money('idr') }}</span>
-            {% endif %}
-            <span class="small text-muted-custom">{{ summary.unpaid_count | default(0) }} {{ _t('unpaid') }}</span>
+            <div class="stat-sub">
+                {% if summary.outstanding_idr is not none and summary.outstanding_idr != 0 %}
+                <span class="small text-muted-custom">{{ summary.outstanding_idr | money('idr') }}</span>
+                {% endif %}
+                <span class="small text-muted-custom">{{ summary.unpaid_count | default(0) }} {{ _t('unpaid') }}</span>
+            </div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-lg-3">
@@ -29,10 +32,12 @@
                 {% if summary.import_usd is not none %}{{ summary.import_usd | money('usd') }}{% else %}-{% endif %}
             </span>
             <span class="stat-label">{{ _t('Import') }}</span>
-            {% if summary.import_idr is not none and summary.import_idr != 0 %}
-            <span class="small text-muted-custom">{{ summary.import_idr | money('idr') }}</span>
-            {% endif %}
-            <span class="small text-muted-custom">{{ summary.import_count | default(0) }} {{ _t('invoices') }}</span>
+            <div class="stat-sub">
+                {% if summary.import_idr is not none and summary.import_idr != 0 %}
+                <span class="small text-muted-custom">{{ summary.import_idr | money('idr') }}</span>
+                {% endif %}
+                <span class="small text-muted-custom">{{ summary.import_count | default(0) }} {{ _t('invoices') }}</span>
+            </div>
         </div>
     </div>
     <div class="col-12 col-md-6 col-lg-3">
@@ -41,10 +46,12 @@
                 {% if summary.export_usd is not none %}{{ summary.export_usd | money('usd') }}{% else %}-{% endif %}
             </span>
             <span class="stat-label">{{ _t('Export') }}</span>
-            {% if summary.export_idr is not none and summary.export_idr != 0 %}
-            <span class="small text-muted-custom">{{ summary.export_idr | money('idr') }}</span>
-            {% endif %}
-            <span class="small text-muted-custom">{{ summary.export_count | default(0) }} {{ _t('invoices') }}</span>
+            <div class="stat-sub">
+                {% if summary.export_idr is not none and summary.export_idr != 0 %}
+                <span class="small text-muted-custom">{{ summary.export_idr | money('idr') }}</span>
+                {% endif %}
+                <span class="small text-muted-custom">{{ summary.export_count | default(0) }} {{ _t('invoices') }}</span>
+            </div>
         </div>
     </div>
 </div>
@@ -77,8 +84,8 @@
                     <td class="text-end text-nowrap">{{ row.idr | money('idr') }}</td>
                     <td class="text-end text-nowrap">{{ row.paid_usd | money('usd') }}</td>
                     <td class="text-end text-nowrap">{{ row.paid_idr | money('idr') }}</td>
-                    <td class="text-end text-danger">{{ row.unpaid_usd | money('usd') }}</td>
-                    <td class="text-end text-danger">{{ row.unpaid_idr | money('idr') }}</td>
+                    <td class="text-end text-danger text-nowrap">{{ row.unpaid_usd | money('usd') }}</td>
+                    <td class="text-end text-danger text-nowrap">{{ row.unpaid_idr | money('idr') }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -135,9 +142,9 @@
 
 {# ── Top Salesman ─────────────────────────────────────── #}
 <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="fw-semibold">{{ _t('Top Salesman') }}</span>
-        <div class="btn-group btn-group-sm" role="group">
+        <div class="d-flex flex-wrap gap-2" role="group">
             <a href="/sales?p=month" class="btn btn-outline-secondary {% if period == 'month' %}active{% endif %}">{{ _t('Month') }}</a>
             <a href="/sales?p=year" class="btn btn-outline-secondary {% if period == 'year' %}active{% endif %}">{{ _t('Year') }}</a>
             <a href="/sales?p=round" class="btn btn-outline-secondary {% if period == 'round' %}active{% endif %}">{{ _t('Year Round') }}</a>
@@ -173,9 +180,7 @@
             </table>
         </div>
         {% else %}
-        <div class="text-center p-4 text-muted-custom">
-            {{ _t('No sales data available.') }}
-        </div>
+        {{ empty_state(_t('No sales data available.')) }}
         {% endif %}
     </div>
 </div>
@@ -183,8 +188,8 @@
 {# ── Empty state ───────────────────────────────────────── #}
 {% if not trend and not top_customers %}
 <div class="card mb-4">
-    <div class="card-body text-center p-4 text-muted-custom">
-        {{ _t('No sales data available.') }}
+    <div class="card-body">
+        {{ empty_state(_t('No sales data available.')) }}
     </div>
 </div>
 {% endif %}

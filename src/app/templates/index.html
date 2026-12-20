@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row, empty_row_body with context %}
 {% macro dual(usd, idr) -%}
     {% if usd is none and idr is none %}-
     {% else %}
@@ -42,19 +43,19 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-md-4">
         <div class="stat-card">
             <span class="stat-value">{{ unpaid.total }}</span>
             <span class="stat-label">{{ _t('Total Unpaid') }}</span>
         </div>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-md-4">
         <div class="stat-card">
             <span class="stat-value">{{ unpaid.total_usd|money('usd', 'abbr') }}</span>
             <span class="stat-label">{{ _t('Total Unpaid USD') }}</span>
         </div>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-md-4">
         <div class="stat-card">
             <span class="stat-value">{{ unpaid.total_idr|money('idr', 'abbr') }}</span>
             <span class="stat-label">{{ _t('Total Unpaid IDR') }}</span>
@@ -83,7 +84,7 @@
                     <th>
                         <a href="?page=1&q={{ search|urlencode }}&sort={{ key }}&dir={{ next_dir }}" class="text-decoration-none text-body">
                             {{ label }}
-                            {% if sort == key %}{% if sort_dir == 'asc' %}<i class="bi bi-caret-up-fill"></i>{% else %}<i class="bi bi-caret-down-fill"></i>{% endif %}{% endif %}
+                            {% if sort == key %}{% if sort_dir == 'asc' %}<i class="bi bi-chevron-up"></i>{% else %}<i class="bi bi-chevron-down"></i>{% endif %}{% endif %}
                         </a>
                     </th>
                     {%- endmacro %}
@@ -97,7 +98,7 @@
                     <th class="text-end">{{ _t('Invoice') }}</th>
                     <th class="text-end">{{ _t('Inv Payment') }}</th>
                     {% if user.role != 'customer' %}
-                    <th class="text-end">DNCN</th>
+                    <th class="text-end">{{ _t('DNCN') }}</th>
                     <th class="text-end">{{ _t('DNCN Settlement') }}</th>
                     {% endif %}
                 </tr>
@@ -105,7 +106,7 @@
             <tbody>
                 {% for s in unpaid.rows %}
                 <tr{% if user.role != 'customer' %} onclick="window.location='/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}'" style="cursor:pointer"{% endif %}>
-                    <td>{% if user.role != 'customer' %}<a href="/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ s.REFSHITMEN or '-' }}</a>{% else %}{{ s.REFSHITMEN or '-' }}{% endif %}</td>
+                    <td class="col-ref">{% if user.role != 'customer' %}<a href="/shipments/detail?ref={{ s.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ s.REFSHITMEN or '-' }}</a>{% else %}{{ s.REFSHITMEN or '-' }}{% endif %}</td>
                     <td>
                         {% if s.KIND == 'I' %}<span class="badge badge-import">{{ _t('Import') }}</span>
                         {% elif s.KIND == 'E' %}<span class="badge badge-export">{{ _t('Export') }}</span>
@@ -116,7 +117,7 @@
                         {% endif %}
                     </td>
                     <td class="text-truncate" style="max-width: 18rem" title="{{ s.CUSTOMER }}">{{ s.CUSTOMER or '-' }}</td>
-                    {% if user.role == 'customer' %}<td>{{ s.NOINVOICE or '-' }}</td>{% endif %}
+                    {% if user.role == 'customer' %}<td class="col-ref">{{ s.NOINVOICE or '-' }}</td>{% endif %}
                     <td class="text-nowrap">{{ s.DATE or '-' }}</td>
                     {% if user.role != 'customer' %}
                     <td class="text-end text-nowrap">
@@ -139,7 +140,7 @@
                     {% endif %}
                 </tr>
                 {% else %}
-                <tr><td colspan="{{ 9 if user.role != 'customer' else 7 }}" class="text-center text-body-secondary py-4">{{ _t('No unpaid shipments found.') }}</td></tr>
+                <tr><td colspan="{{ 9 if user.role != 'customer' else 7 }}" class="py-4">{{ empty_row_body() }}</td></tr>
                 {% endfor %}
             </tbody>
             </table>
@@ -181,7 +182,7 @@
                     {% for row in top_customers.import %}
                         <tr><td>{{ loop.index }}</td><td>{{ row.name }}</td><td class="text-end text-nowrap">{{ row.cnt }}</td></tr>
                     {% else %}
-                        <tr><td colspan="3" class="text-center text-body-secondary py-3">{{ _t('No data.') }}</td></tr>
+                        {{ empty_row(3, _t('No data.')) }}
                     {% endfor %}
                     </tbody>
                     </table>
@@ -200,7 +201,7 @@
                     {% for row in top_customers.export %}
                         <tr><td>{{ loop.index }}</td><td>{{ row.name }}</td><td class="text-end text-nowrap">{{ row.cnt }}</td></tr>
                     {% else %}
-                        <tr><td colspan="3" class="text-center text-body-secondary py-3">{{ _t('No data.') }}</td></tr>
+                        {{ empty_row(3, _t('No data.')) }}
                     {% endfor %}
                     </tbody>
                     </table>

@@ -33,8 +33,9 @@
     </div>
 </div>
 
-<div id="state" class="text-body-secondary small mb-2"></div>
-
+<div class="card">
+<div class="card-body p-0">
+<div id="state" class="text-body-secondary small px-3 py-2"></div>
 <div class="table-responsive">
     <table class="table table-striped table-hover table-sm align-middle mb-0" id="aging-table">
         <thead>
@@ -48,9 +49,11 @@
                 <th>{{ _t('Bucket') }}</th>
             </tr>
         </thead>
-        <tbody id="rows"><tr><td colspan="7" class="text-center text-body-secondary">{{ _t('Loading…') }}</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="7" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="small text-body-secondary">{{ _t("Loading…") }}</div></div></td></tr></tbody>
         <tfoot id="totals"></tfoot>
     </table>
+</div>
+</div>
 </div>
 
 <script>
@@ -59,11 +62,14 @@ const state = document.getElementById('state');
 const rowsEl = document.getElementById('rows');
 const totalsEl = document.getElementById('totals');
 
-function money(n){ return (n==null?0:n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function money(n, cur){ return cmtMoney(n, cur || 'usd'); }
+function esc(v){ const d=document.createElement('div'); d.textContent = v==null?'':String(v); return d.innerHTML; }
+function byCur(o){ return Object.keys(o||{}).map(c => cmtMoney(o[c], c)).join(' + ') || cmtMoney(0,'usd'); }
+function emptyRow(){ return '<tr><td colspan="7" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="fw-semibold">{{ _t("No data") }}</div><div class="small text-body-secondary">{{ _t("Nothing to show yet.") }}</div></div></td></tr>'; }
 
 async function load(params){
     state.textContent = '{{ _t("Loading…") }}';
-    rowsEl.innerHTML = '<tr><td colspan="7" class="text-center text-body-secondary">{{ _t("Loading…") }}</td></tr>';
+    rowsEl.innerHTML = '<tr><td colspan="7" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="small text-body-secondary">{{ _t("Loading…") }}</div></div></td></tr>';
     totalsEl.innerHTML = '';
     const qs = new URLSearchParams(params);
     try {
@@ -80,15 +86,15 @@ async function load(params){
 
 function render(data){
     if(data.empty){
-        rowsEl.innerHTML = '<tr><td colspan="7" class="text-center text-body-secondary">{{ _t("No data") }}</td></tr>';
+        rowsEl.innerHTML = emptyRow();
         return;
     }
     rowsEl.innerHTML = data.rows.map(r =>
-        `<tr><td>${r.counterparty||'-'}</td><td>${r.document_no||'-'}</td><td>${r.document_date||'-'}</td><td>${r.due_date||'-'}</td><td class="text-end text-nowrap">${money(r.amount)}</td><td class="text-end text-nowrap">${r.days_overdue}</td><td>${r.bucket}</td></tr>`
+        `<tr><td>${esc(r.counterparty||'-')}</td><td class="col-ref">${esc(r.document_no||'-')}</td><td class="text-nowrap">${esc(r.document_date||'-')}</td><td class="text-nowrap">${esc(r.due_date||'-')}</td><td class="text-end text-nowrap">${money(r.amount, r.currency)}</td><td class="text-end text-nowrap">${r.days_overdue}</td><td>${esc(r.bucket)}</td></tr>`
     ).join('');
-    const t = data.totals;
-    const bucketCells = data.buckets.map(b=>`<td class="text-end fw-semibold">${money(t[b])}</td>`).join('');
-    totalsEl.innerHTML = `<tr class="fw-bold"><td colspan="4">{{ _t('Totals') }}</td><td class="text-end text-nowrap">${money(t.grand)}</td><td></td><td></td></tr>`;
+    const tc = data.totals_by_currency || {};
+    const g = tc.grand || {};
+    totalsEl.innerHTML = `<tr class="fw-semibold"><td colspan="4">{{ _t('Totals') }}</td><td class="text-end text-nowrap">${byCur(g)}</td><td></td><td></td></tr>`;
 }
 
 form.addEventListener('submit', (e)=>{

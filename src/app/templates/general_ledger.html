@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
 
 {% block content %}
 <div class="row g-3 align-items-center">
@@ -49,7 +50,7 @@
             <tbody>
                 {% for acct in accounts.rows %}
                 <tr onclick="window.location='/ledger/detail?k={{ acct.KD_ACCOUNT|urlencode }}'" style="cursor:pointer">
-                    <td class="font-monospace"><a href="/ledger/detail?k={{ acct.KD_ACCOUNT|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ acct.KD_ACCOUNT }}</a></td>
+                    <td class="col-ref"><a href="/ledger/detail?k={{ acct.KD_ACCOUNT|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ acct.KD_ACCOUNT }}</a></td>
                     <td>{{ acct.NM_ACCOUNT or '-' }}</td>
                     <td>
                         {% if acct.TYPE == 'G' %}
@@ -69,7 +70,7 @@
                 </tr>
                 {% endfor %}
                 {% if not accounts.rows %}
-                <tr><td colspan="5" class="text-center text-body-secondary py-4">{{ _t('No accounts found.') }}</td></tr>
+                <tr><td colspan="5" class="py-4">{{ empty_row_body(_t('No accounts found.')) }}</td></tr>
                 {% endif %}
             </tbody>
         </table>
