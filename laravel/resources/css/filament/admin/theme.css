@@ -1,0 +1,3 @@
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@import '../../../../vendor/filafly/brisk/resources/css/theme.css';
