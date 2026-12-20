@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="row g-3 align-items-center">
-  <div class="col"><h3 class="mb-0">{{ _t('List Account') }}</h3><span class="text-body-secondary small">{{ accounts.total }} rows</span></div>
+  <div class="col"><h3 class="mb-0">{{ _t('List Account') }}</h3><span class="text-body-secondary small">{{ accounts.total }} {{ _t('rows') }}</span></div>
 </div>
 <div class="card">
-  {% from 'macros.html' import filter_bar, paginator %}
+  {% from 'macros.html' import filter_bar, paginator, empty_row with context %}
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
       <span>{{ _t('Accounts') }}</span>
       {{ filter_bar(action='/accounts', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir, type_filter_value=type_filter, type_filter_options=[('', _t('All Types')), ('detail', _t('Detail')), ('group', _t('Group'))]) }}
@@ -30,9 +30,9 @@
       </tr></thead>
       <tbody>
         {% for r in accounts.rows %}
-        <tr><td class="font-monospace">{{ r.KD_ACCOUNT }}</td><td>{{ r.NM_ACCOUNT or '-' }}</td><td><span class="badge bg-secondary">{{ r.TYPE or '-' }}</span></td><td><span class="badge bg-{% if r.SLD_NORMAL == 'D' %}danger{% else %}success{% endif %}">{{ r.SLD_NORMAL or '-' }}</span></td><td>{{ r.GROUP or '-' }}</td><td>{{ r.ACTIVE or '-' }}</td></tr>
+        <tr><td class="col-ref">{{ r.KD_ACCOUNT }}</td><td>{{ r.NM_ACCOUNT or '-' }}</td><td><span class="badge bg-secondary-subtle text-secondary">{{ r.TYPE or '-' }}</span></td><td><span class="badge bg-{% if r.SLD_NORMAL == 'D' %}danger-subtle text-danger{% else %}success-subtle text-success{% endif %}">{{ r.SLD_NORMAL or '-' }}</span></td><td>{{ r.GROUP or '-' }}</td><td>{{ r.ACTIVE or '-' }}</td></tr>
         {% endfor %}
-        {% if not accounts.rows %}<tr><td colspan="6" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
+        {% if not accounts.rows %}{{ empty_row(6) }}{% endif %}
       </tbody>
       </table>
   </div>

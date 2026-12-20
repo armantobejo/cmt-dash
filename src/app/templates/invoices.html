@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
 
 {% block content %}
 <div class="row g-3 align-items-center">
@@ -49,7 +50,7 @@
             <tbody>
                 {% for inv in invoices.rows %}
                 <tr onclick="window.location='/invoices/detail?k={{ inv.K_INVOICE }}'" style="cursor:pointer">
-                    <td><a href="/shipments/detail?ref={{ inv.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ inv.REFSHITMEN or '-' }}</a></td>
+                    <td class="col-ref"><a href="/shipments/detail?ref={{ inv.REFSHITMEN|urlencode }}" class="text-decoration-none" onclick="event.stopPropagation()">{{ inv.REFSHITMEN or '-' }}</a></td>
                     <td>
                         {% if inv.EI == 'I' %}
                             <span class="badge bg-info-subtle text-info">{{ _t('Import') }}</span>
@@ -62,7 +63,7 @@
                     <td class="text-truncate" style="max-width: 18rem" title="{{ inv.CUSTOMER }}">{{ inv.CUSTOMER or '-' }}</td>
                     <td>{% if inv.SHIPPER_CODE %}{{ inv.SHIPPER_CODE }}{% if inv.SHIPPER_NAME %} · {{ inv.SHIPPER_NAME }}{% endif %}{% else %}-{% endif %}</td>
                     <td class="text-nowrap">{{ inv.DATEOFISSU or '-' }}</td>
-                    <td><a href="/invoices/detail?k={{ inv.K_INVOICE }}" class="fw-semibold text-primary text-decoration-none" onclick="event.stopPropagation()">{{ inv.NOINVOICE }}</a></td>
+                    <td class="col-ref"><a href="/invoices/detail?k={{ inv.K_INVOICE }}" class="fw-semibold text-primary text-decoration-none" onclick="event.stopPropagation()">{{ inv.NOINVOICE }}</a></td>
                     <td class="text-end text-nowrap">{{ inv.GRAND_USD|money('usd') }}</td>
                     <td class="text-end text-nowrap">{{ inv.GRAND_RP|money('idr') }}</td>
                     <td class="text-end text-nowrap">{{ inv.BYR_USD|money('usd') }}</td>
@@ -78,7 +79,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="11" class="text-center p-4 text-muted-custom">{{ _t('No invoices.') }}</td></tr>
+                <tr><td colspan="11" class="p-4">{{ empty_row_body(_t('No invoices.')) }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

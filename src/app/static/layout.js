@@ -1,43 +1,58 @@
-// Default sidebar to narrow (collapsed) on first visit.
-// CoreUI auto-init from data-coreui="sidebar" manages the sidebar-narrow
-// class internally, so we must call toggleNarrow() via the JS API after
-// CoreUI has constructed the Sidebar instance.  Use a localStorage flag
-// so the first visit always starts narrow, but the user can still toggle.
+// Sidebar starts expanded at 256px (DESIGN.md §Layout: "CoreUI fixed sidebar
+// (256px, collapsible to icons)"). The header hamburger toggles narrow; the
+// user's choice is remembered in localStorage, so only a stored "narrow"
+// collapses on load.
 (function () {
     var key = 'cmt_sidebar_narrow';
-    var saved = localStorage.getItem(key);
-    if (saved === null) {
-        // First visit: default to narrow
-        localStorage.setItem(key, '1');
-        saved = '1';
-    }
-    if (saved === '1') {
+    function sidebarEl() { return document.getElementById('sidebar'); }
+
+    // Restore a stored narrow preference; no stored value = expanded default.
+    if (localStorage.getItem(key) === '1') {
         document.addEventListener('DOMContentLoaded', function () {
-            var sidebar = document.getElementById('sidebar');
+            var sidebar = sidebarEl();
             if (!sidebar || !window.coreui || !coreui.Sidebar) return;
             var inst = coreui.Sidebar.getOrCreateInstance(sidebar);
-            // CoreUI's _isNarrow() reads the class set in HTML, so it
-            // should already be narrow.  Belt-and-suspenders: ensure it.
             if (!sidebar.classList.contains('sidebar-narrow')) {
                 inst.toggleNarrow();
             }
         });
     }
+
+    // Persist the choice after a hamburger toggle (delegated; runs after
+    // layout's own toggle handler below).
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('#sidebar-toggle')) return;
+        setTimeout(function () {
+            var sidebar = sidebarEl();
+            if (!sidebar) return;
+            if (sidebar.classList.contains('sidebar-narrow')) {
+                localStorage.setItem(key, '1');
+            } else {
+                localStorage.removeItem(key);
+            }
+        }, 0);
+    });
 })();
 
 // Theme toggle: CoreUI uses data-coreui-theme on <html>; persist in localStorage.
+// Button copy comes from the template (data-label-light / data-label-dark) so it
+// stays inside _t() i18n.
 (function () {
     const saved = localStorage.getItem('cmt_theme');
     if (saved) document.documentElement.setAttribute('data-coreui-theme', saved);
 
     const btn = document.getElementById('theme-toggle');
     if (btn) {
-        btn.textContent = document.documentElement.getAttribute('data-coreui-theme') === 'dark' ? 'Light' : 'Dark';
+        // Label of the action: dark theme offers "Light", light offers "Dark".
+        const light = btn.dataset.labelLight || 'Light';
+        const dark = btn.dataset.labelDark || 'Dark';
+        const label = () => document.documentElement.getAttribute('data-coreui-theme') === 'dark' ? light : dark;
+        btn.textContent = label();
         btn.addEventListener('click', () => {
             const next = document.documentElement.getAttribute('data-coreui-theme') === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-coreui-theme', next);
             localStorage.setItem('cmt_theme', next);
-            btn.textContent = next === 'dark' ? 'Light' : 'Dark';
+            btn.textContent = label();
         });
     }
 })();
@@ -137,6 +152,20 @@ document.addEventListener('click', function (e) {
 
 // Sync button: POST /sync via fetch, show inline result.
 // ponytail: blocks until done. Add SSE when sync exceeds 10s.
+// Money formatter mirroring the Jinja `money` filter (main.py `_money`):
+// USD -> $1,234.56, IDR -> Rp 2.825.370, negatives in parentheses, fixed
+// en-US grouping so a client-rendered amount never follows the browser locale.
+window.cmtMoney = function (value, currency) {
+    var v = Number(value == null ? 0 : value) || 0;
+    var neg = v < 0, a = Math.abs(v), s;
+    if (String(currency || 'usd').toLowerCase() === 'idr') {
+        s = 'Rp ' + Math.round(a).toLocaleString('en-US').replace(/,/g, '.');
+    } else {
+        s = '$' + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    return neg ? '(' + s + ')' : s;
+};
+
 window.cmSyncSubmit = function (form) {
     const btn = document.getElementById('sync-btn');
     const label = document.getElementById('sync-btn-label');
@@ -147,7 +176,13 @@ window.cmSyncSubmit = function (form) {
     if (label) label.textContent = t('progress');
     if (out) out.textContent = '';
 
-    fetch('/sync', { method: 'POST', credentials: 'same-origin' })
+    fetch('/sync', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'csrf_token=' + encodeURIComponent(
+            (form && form.querySelector('input[name="csrf_token"]') || {}).value || '')
+    })
         .then(function (r) {
             return r.json().then(function (body) { return { status: r.status, body: body }; });
         })

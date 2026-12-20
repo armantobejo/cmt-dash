@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from 'macros.html' import empty_state with context %}
 
 {% block content %}
 {# ── Header ─────────────────────────────────────────────── #}
-<div class="d-flex align-items-center justify-content-between mb-3">
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
     <div>
         <a href="/invoices" class="text-body-secondary text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>{{ _t('Invoices') }}</a>
         <h3 class="mb-0 mt-1">{{ detail.header.NOINVOICE }}</h3>
@@ -44,11 +45,11 @@
             </div>
             <div class="col-md-4">
                 <div class="small text-body-secondary">{{ _t('Ref.') }}</div>
-                <div><a href="/shipments/detail?ref={{ detail.header.REFSHITMEN|urlencode }}">{{ detail.header.REFSHITMEN or '-' }}</a></div>
+                <div class="col-ref"><a href="/shipments/detail?ref={{ detail.header.REFSHITMEN|urlencode }}">{{ detail.header.REFSHITMEN or '-' }}</a></div>
             </div>
             <div class="col-md-4">
                 <div class="small text-body-secondary">{{ _t('BL No') }}</div>
-                <div>{{ detail.header.BLNO or detail.header.BLNO3 or '-' }}</div>
+                <div class="col-ref">{{ detail.header.BLNO or detail.header.BLNO3 or '-' }}</div>
             </div>
             <div class="col-md-4">
                 <div class="small text-body-secondary">{{ _t('Container') }}</div>
@@ -127,7 +128,7 @@
         </table>
     </div>
     {% else %}
-    <div class="card-body text-center p-4 text-muted-custom">{{ _t('No line items.') }}</div>
+    <div class="card-body">{{ empty_state(_t('No line items.')) }}</div>
     {% endif %}
 </div>
 
@@ -138,22 +139,22 @@
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="small text-body-secondary">{{ _t('Amount (USD)') }}</div>
-                <div class="num">{{ detail.header.GRAND_USD|money('usd') }}</div>
+                <div class="money-cell">{{ detail.header.GRAND_USD|money('usd') }}</div>
             </div>
             <div class="col-md-3">
                 <div class="small text-body-secondary">{{ _t('Amount (IDR)') }}</div>
-                <div class="num">
+                <div class="money-cell">
                     {% set inv_rp = (detail.header.GRAND_USD * detail.header.EXRATE) if (detail.header.GRAND_USD is not none and detail.header.GRAND_USD != 0 and detail.header.EXRATE) else detail.header.GRAND_RP %}
                     {{ inv_rp|money('idr') }}
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="small text-body-secondary">{{ _t('Paid (USD)') }}</div>
-                <div class="num">{{ (detail.header.BYR_USD or 0)|money('usd') }}{% if detail.header.DIRPKAN %} + {{ detail.header.DIRPKAN|money('usd') }}{% endif %}</div>
+                <div class="money-cell">{{ (detail.header.BYR_USD or 0)|money('usd') }}{% if detail.header.DIRPKAN %} + {{ detail.header.DIRPKAN|money('usd') }}{% endif %}</div>
             </div>
             <div class="col-md-3">
                 <div class="small text-body-secondary">{{ _t('Paid (IDR)') }}</div>
-                <div class="num">{{ (detail.header.BYR_RP or 0)|money('idr') }}{% if detail.header.DIUSDKAN %} + {{ detail.header.DIUSDKAN|money('idr') }}{% endif %}</div>
+                <div class="money-cell">{{ (detail.header.BYR_RP or 0)|money('idr') }}{% if detail.header.DIUSDKAN %} + {{ detail.header.DIUSDKAN|money('idr') }}{% endif %}</div>
             </div>
         </div>
         {% if detail.header.SELISIH_US or detail.header.SELISIH_ID %}
@@ -161,11 +162,11 @@
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="small text-body-secondary">{{ _t('Difference (USD)') }}</div>
-                <div class="num">{{ detail.header.SELISIH_US|money('usd') }}</div>
+                <div class="money-cell">{{ detail.header.SELISIH_US|money('usd') }}</div>
             </div>
             <div class="col-md-6">
                 <div class="small text-body-secondary">{{ _t('Difference (IDR)') }}</div>
-                <div class="num">{{ detail.header.SELISIH_ID|money('idr') }}</div>
+                <div class="money-cell">{{ detail.header.SELISIH_ID|money('idr') }}</div>
             </div>
         </div>
         {% endif %}

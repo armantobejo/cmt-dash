@@ -114,7 +114,7 @@ Radius hierarchy: form controls and badges `sm`; cards, stat-cards, inputs `md`;
 - **Badges:** shipment-kind badges use their own hue (white text, bold, subtle shadow for the two warm hues); module badges (INV/OPR/AP/AR/BYR…) use semantic `-subtle` pairs; status uses `success/danger-subtle`. One badge per concept — never stack two badges to say one thing.
 - **Stat card:** centered label above a large value, used in 4-up grids (`col-12 col-md-6 col-lg-3`); value color may use a semantic hue for emphasis, label stays muted.
 - **Sidebar:** all icons — main items, group toggles, sub-items — render at one shared size in a fixed-width box for a single baseline; sub-items differentiate through smaller text and indent, not smaller icons. Group labels are uppercase muted; sub-items are muted until hover/active. Active state = 3px left accent bar + accent-tinted fill + accent-colored icon. Revealed groups get a subtle inset background so children read as a nested block. Groups auto-expand when their `active_page` matches.
-- **Empty state:** centered check-circle in `success`, one headline, one muted sentence — no illustration, no button theater.
+- **Empty state:** centered check-circle in `success`, one headline, one muted sentence — no illustration, no button theater. (Applies to empty data lists and cards; the `404` page keeps its own "not found" copy.)
 - **i18n:** every user-visible string goes through `_t()` with keys in EN/ID/ZH; badges map machine values through label helpers (`anomaly_label`), never render raw enum text.
 
 ## Do's and Don'ts
@@ -140,4 +140,3 @@ Radius hierarchy: form controls and badges `sm`; cards, stat-cards, inputs `md`;
 
 | 2026-12-13 | Page background **is** `colors.surface` — no separate page-background token | `surface` (`#212631`) equals CoreUI's own `--cui-body-bg` (`#212631`), and the light body bg is CoreUI's `#fff`, so painting `body` with `--color-surface` is the platform behaviour, not a new value. `docs/design_system.md` previously named a page background that existed in neither `theme.css` nor CoreUI dark (audit Q2); it now lists `surface` and no separate background entry |
 | 2026-12-13 | Light theme inherits CoreUI's light values via `--cui-*`; only badge/`-subtle` pairs are re-derived | Light is for projector/print and pre-dated this sheet as "CoreUI light + re-derived badge colours" (§Colors:90); mapping the surface/text/border tokens to `--cui-body-bg`, `--cui-secondary-bg`, `--cui-tertiary-bg`, `--cui-body-color`, `--cui-secondary-color`, `--cui-tertiary-color`, `--cui-border-color`, `--cui-border-color-translucent` keeps one source of truth instead of a hand-picked palette (audit Q3) |
->>>>>>> fix/light-theme-decisions

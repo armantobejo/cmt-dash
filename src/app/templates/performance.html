@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <div>
+    <h4 class="m-0">{{ _t('Performance Tracker') }}</h4>
+    <small class="text-body-secondary">{{ _t('Shipment volume grouped by dimension') }}</small>
+  </div>
+</div>
+<div class="card mb-3"><div class="card-body">
+  <form id="filters" class="row g-2">
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Company') }}</label><input type="text" name="company" class="form-control form-control-sm" value="{{ company }}"></div>
+    <div class="col-auto"><label class="form-label form-label-sm">{{ _t('Group by') }}</label><select name="group_by" class="form-select form-select-sm"><option value="shipper">{{ _t('Shipper') }}</option><option value="agent">{{ _t('Agent') }}</option><option value="consignee">{{ _t('Consignee') }}</option></select></div>
+    <div class="col-auto d-flex align-items-end"><button type="submit" class="btn btn-primary btn-sm">{{ _t('Apply') }}</button></div>
+  </form></div></div>
+<div class="card">
+<div class="card-body p-0">
+  <div id="state" class="text-body-secondary small px-3 py-2"></div>
+  <div class="table-responsive"><table class="table table-striped table-hover table-sm align-middle mb-0" id="perf-table">
+  <thead><tr>
+    <th>{{ _t('Code') }}</th>
+    <th>{{ _t('Name') }}</th>
+    <th class="text-end text-nowrap">{{ _t('Shipments') }}</th>
+    <th class="text-end text-nowrap">{{ _t('Ratio') }}</th>
+  </tr></thead>
+  <tbody id="rows"><tr><td colspan="4" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="small text-body-secondary">{{ _t("Loading…") }}</div></div></td></tr></tbody></table></div>
+</div>
+</div>
+<script>
+const form=document.getElementById('filters');const state=document.getElementById('state');const rowsEl=document.getElementById('rows');
+let query={group_by:form.group_by.value,company:form.company.value};
+function emptyRow(){return '<tr><td colspan="4" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="fw-semibold">{{ _t("No data") }}</div><div class="small text-body-secondary">{{ _t("Nothing to show yet.") }}</div></div></td></tr>';}
+async function load(){
+  state.textContent='{{ _t("Loading…") }}';
+  rowsEl.innerHTML='<tr><td colspan="4" class="py-4"><div class="empty-state text-center"><i class="bi bi-check-circle text-success fs-3 d-block mb-2" aria-hidden="true"></i><div class="small text-body-secondary">{{ _t("Loading…") }}</div></div></td></tr>';
+  const params=new URLSearchParams(query);
+  try{
+    const r=await fetch('/api/reports/performance?'+params.toString(),{credentials:'same-origin'});
+    if(!r.ok){let d='HTTP '+r.status;try{const j=await r.json();if(j.detail)d=typeof j.detail==='string'?j.detail:(j.detail.error||d);}catch(_){}throw new Error(d);}
+    render(await r.json());
+  }catch(e){state.textContent='{{ _t("Error") }}: '+e.message;rowsEl.innerHTML='<tr><td colspan="4" class="text-center text-danger">{{ _t("Failed to load") }}</td></tr>';}
+}
+function render(data){
+  const items=data.rows||[];
+  if(!items.length){rowsEl.innerHTML=emptyRow();state.textContent='{{ _t("No data") }}';return;}
+  rowsEl.innerHTML=items.map(r=>'<tr><td class="col-ref">'+esc(r.key||'')+'</td><td>'+esc(r.name||'-')+'</td><td class="text-end text-nowrap">'+esc(r.count||0)+'</td><td class="text-end text-nowrap">'+esc((r.ratio||0).toFixed(1))+'%</td></tr>').join('');
+  state.textContent=data.total+' {{ _t("total") }}';
+}
+function esc(v){const d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
+form.addEventListener('submit',(e)=>{e.preventDefault();query.group_by=form.group_by.value;query.company=form.company.value;load();});
+load();
+</script>
+{% endblock %}

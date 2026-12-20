@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="row g-3 align-items-center">
-  <div class="col"><h3 class="mb-0">{{ _t('List Consignee/ Notify') }}</h3><span class="text-body-secondary small">{{ consignees.total }} rows</span></div>
+  <div class="col"><h3 class="mb-0">{{ _t('List Consignee/ Notify') }}</h3><span class="text-body-secondary small">{{ consignees.total }} {{ _t('rows') }}</span></div>
 </div>
 <div class="card">
-  {% from 'macros.html' import filter_bar, paginator %}
+  {% from 'macros.html' import filter_bar, paginator, empty_row with context %}
   <div class="card-header d-flex justify-content-between align-items-center gap-2">
       <span>{{ _t('Consignees') }}</span>
       {{ filter_bar(action='/consignees', search_value=search, search_placeholder=_t('Search code or name'), sort=sort, sort_dir=sort_dir) }}
@@ -28,9 +28,9 @@
       </tr></thead>
       <tbody>
         {% for r in consignees.rows %}
-        <tr><td class="font-monospace">{{ r.KD_CONSIG }}</td><td>{{ r.NAME or '-' }}</td><td>{{ r.ADDRESS1 or '-' }}</td><td>{{ r.TELP or '-' }}</td></tr>
+        <tr><td class="col-ref">{{ r.KD_CONSIG }}</td><td>{{ r.NAME or '-' }}</td><td>{{ r.ADDRESS1 or '-' }}</td><td>{{ r.TELP or '-' }}</td></tr>
         {% endfor %}
-        {% if not consignees.rows %}<tr><td colspan="4" class="text-center text-body-secondary py-4">{{ _t('No data') }}</td></tr>{% endif %}
+        {% if not consignees.rows %}{{ empty_row(4) }}{% endif %}
       </tbody>
       </table>
   </div>

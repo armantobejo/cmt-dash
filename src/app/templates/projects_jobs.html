@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from 'macros.html' import empty_row_body with context %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+  <div>
+    <h4 class="m-0">{{ _t('Projects / Jobs') }}</h4>
+    <small class="text-body-secondary">{{ _t('Merged cargo and N/A view with FCL/LCL DR/CN split') }}</small>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold">{{ _t('Jobs') }} · {{ projects.total }} {{ _t('rows') }}</span>
+    <form method="get" action="/projects-jobs" class="d-flex flex-wrap align-items-center gap-2">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="dir" value="{{ sort_dir }}">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="{{ _t('Search') }}">
+      <select name="type" class="form-select form-select-sm">
+        <option value="" {{ 'selected' if not type_filter }}>{{ _t('All') }}</option>
+        <option value="import" {{ 'selected' if type_filter == 'import' }}>{{ _t('Import') }}</option>
+        <option value="export" {{ 'selected' if type_filter == 'export' }}>{{ _t('Export') }}</option>
+        <option value="other" {{ 'selected' if type_filter == 'other' }}>{{ _t('Other') }}</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-primary">{{ _t('Apply') }}</button>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-striped table-hover table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th><a href="?q={{ search }}&type={{ type_filter }}&sort=date&dir={{ 'asc' if sort == 'date' and sort_dir == 'desc' else 'desc' }}" class="text-decoration-none">{{ _t('Date') }} <i class="bi bi-chevron-{{ 'down' if sort == 'date' and sort_dir == 'desc' else ('up' if sort == 'date' else 'expand') }}"></i></a></th>
+            <th><a href="?q={{ search }}&type={{ type_filter }}&sort=reference&dir={{ 'asc' if sort == 'reference' and sort_dir == 'desc' else 'desc' }}" class="text-decoration-none">{{ _t('Ref Shipment') }} <i class="bi bi-chevron-{{ 'down' if sort == 'reference' and sort_dir == 'desc' else ('up' if sort == 'reference' else 'expand') }}"></i></a></th>
+            <th><a href="?q={{ search }}&type={{ type_filter }}&sort=customer&dir={{ 'asc' if sort == 'customer' and sort_dir == 'desc' else 'desc' }}" class="text-decoration-none">{{ _t('Customer') }} <i class="bi bi-chevron-{{ 'down' if sort == 'customer' and sort_dir == 'desc' else ('up' if sort == 'customer' else 'expand') }}"></i></a></th>
+            <th>{{ _t('Kind') }}</th>
+            <th>{{ _t('Shipper') }}</th>
+            <th>{{ _t('BL No.') }}</th>
+            <th>{{ _t('Invoice No.') }}</th>
+            <th class="text-end text-nowrap">{{ _t('Inv USD') }}</th>
+            <th class="text-end text-nowrap">{{ _t('Opr Cost') }}</th>
+            <th class="text-end text-nowrap">{{ _t('DR/CN FCL') }}</th>
+            <th class="text-end text-nowrap">{{ _t('DR/CN LCL') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in projects.rows %}
+          <tr>
+            <td class="text-nowrap">{{ r.DATE or '-' }}</td>
+            <td class="col-ref">{{ r.REFSHITMEN or '-' }}</td>
+            <td>{{ r.CUSTOMER or '-' }}</td>
+            <td>{{ r.KIND or '-' }}</td>
+            <td>{{ r.SHIPPER or '-' }}</td>
+            <td class="col-ref">{{ r.BL_NO or r.BLNO3 or '-' }}</td>
+            <td class="col-ref">{{ r.NOINVOICE or '-' }}</td>
+            <td class="text-end text-nowrap">{{ r.INV_USD|money('usd') if r.INV_USD is not none else '-' }}</td>
+            <td class="text-end text-nowrap">{{ r.OPR_USD|money('usd') if r.OPR_USD is not none else '-' }}</td>
+            <td class="text-end text-nowrap">{{ r.DR_CN_FCL|money('usd') if r.DR_CN_FCL is not none else '-' }}</td>
+            <td class="text-end text-nowrap">{{ r.DR_CN_LCL|money('usd') if r.DR_CN_LCL is not none else '-' }}</td>
+          </tr>
+          {% endfor %}
+          {% if not projects.rows %}
+          <tr><td colspan="11" class="p-4">{{ empty_row_body(_t('No jobs found.')) }}</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="small text-body-secondary">{{ _t('Page') }} {{ projects.page }} / {{ projects.pages }} · {{ projects.total }} {{ _t('rows') }}</span>
+    <nav aria-label="{{ _t('Pagination') }}">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {{ 'disabled' if projects.page <= 1 }}">
+          <a class="page-link" href="?page={{ projects.page - 1 }}&q={{ search }}&type={{ type_filter }}&sort={{ sort }}&dir={{ sort_dir }}" aria-label="{{ _t('Previous') }}"><i class="bi bi-chevron-left"></i></a>
+        </li>
+        {% for p in page_nums %}
+        <li class="page-item {{ 'active' if p == projects.page }}"><a class="page-link" href="?page={{ p }}&q={{ search }}&type={{ type_filter }}&sort={{ sort }}&dir={{ sort_dir }}">{{ p }}</a></li>
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if projects.page >= projects.pages }}">
+          <a class="page-link" href="?page={{ projects.page + 1 }}&q={{ search }}&type={{ type_filter }}&sort={{ sort }}&dir={{ sort_dir }}" aria-label="{{ _t('Next') }}"><i class="bi bi-chevron-right"></i></a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</div>
+{% endblock %}
