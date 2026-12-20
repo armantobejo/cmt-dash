@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMT Dashboard - Login</title>
+</head>
+<body>
+    <div style="max-width: 400px; margin: 100px auto; padding: 20px;">
+        <h2>Login</h2>
+        {% if error %}
+            <div style="color: red;">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="/login">
+            <div style="margin-bottom: 10px;">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required style="width: 100%; padding: 8px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required style="width: 100%; padding: 8px;">
+            </div>
+            <button type="submit" style="width: 100%; padding: 10px;">Login</button>
+        </form>
+    </div>
+</body>
+</html>
