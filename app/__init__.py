@@ -1,0 +1,2 @@
+"""FastAPI CMT Dashboard scaffold."""
+
