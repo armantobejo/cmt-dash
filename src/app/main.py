@@ -445,6 +445,7 @@ def shipments(
         type_filter=type,
         invoice_filter=invoice,
         page_nums=list(range(max(1, result["page"] - 2), min(result["pages"], result["page"] + 2) + 1)),
+        active_page="shipments",
     )
 
 
@@ -975,17 +976,6 @@ def api_aging_ar(user: User = Depends(require_login()), company: str = Query(...
     from . import aging_service as ag
     return ag.get_aging_report("ar", as_of, company_filter=company, min_amount=min_amount,
                               counterparty=counterparty, page=page, per_page=per_page)
-
-
-@app.get("/performance")
-def performance_page(request: Request, group_by: str = Query("shipper"), company: str = Query(""), user: User = Depends(require_login())):
-    return _render(request, "performance.html", user=user, company=company or (user.customer_company or ""), group_by=group_by, active_page="performance")
-
-
-@app.get("/api/reports/performance")
-def api_performance(group_by: str = Query("shipper"), company: str = Query(""), user: User = Depends(require_login())):
-    from . import performance_service as ps
-    return ps.get_performance(group_by, company_filter=company)
 
 
 @app.get("/performance")

@@ -2,7 +2,7 @@
 {% macro dual(usd, idr) -%}
     {% if usd is none and idr is none %}-
     {% else %}
-        {% if usd is not none %}{{ usd|money }}{% else %}{{ idr|money('idr') }}{% endif %}
+        {% if usd is not none %}{{ usd|money('usd') }}{% else %}{{ idr|money('idr') }}{% endif %}
         {% if usd is not none and idr is not none %}<br/><span class="text-muted-custom">{{ idr|money('idr') }}</span>{% endif %}
     {% endif %}
 {%- endmacro %}
