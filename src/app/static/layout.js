@@ -1,8 +1,9 @@
 // Default sidebar to narrow (collapsed) on first visit.
-// CoreUI auto-init from data-coreui="sidebar" manages the sidebar-narrow
+// CoreUI auto-init from data-coreui=\"sidebar\" manages the sidebar-narrow
 // class internally, so we must call toggleNarrow() via the JS API after
 // CoreUI has constructed the Sidebar instance.  Use a localStorage flag
 // so the first visit always starts narrow, but the user can still toggle.
+
 (function () {
     var key = 'cmt_sidebar_narrow';
     var saved = localStorage.getItem(key);
@@ -43,10 +44,11 @@
 })();
 
 // Sidebar toggle: CoreUI v5 only wires [data-coreui-toggle] for elements INSIDE
-// the sidebar (values "narrow"/"unfoldable"), so the header hamburger needs an
+// the sidebar (values \"narrow\"/\"unfoldable\"), so the header hamburger needs an
 // explicit handler. Delegated on document + lazy coreui lookup so it survives
-// late bundle parse or DOM re-renders. Desktop: minimize/maximize (sidebar-
+// late bundle parse or DOM re-renders. Desktop: minimize/maximize (sidebar-\
 // narrow). Mobile: show/hide the off-canvas sidebar (toggle()).
+
 document.addEventListener('click', function (e) {
     if (!e.target.closest('#sidebar-toggle')) return;
     const sidebar = document.getElementById('sidebar');
@@ -82,26 +84,34 @@ window.cmSyncSubmit = function (form) {
     if (label) label.textContent = t('progress');
     if (out) out.textContent = '';
 
-    fetch('/sync', { method: 'POST', credentials: 'same-origin' })
+    // Extract CSRF token from the form
+    const csrfToken = form.querySelector('input[name="csrf_token"]').value;
+
+    fetch('/sync', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: new URLSearchParams({ csrf_token: csrfToken })
+    })
         .then(function (r) {
             return r.json().then(function (body) { return { status: r.status, body: body }; });
         })
         .then(function (res) {
             const body = res.body || {};
             if (res.status === 200 && body.ok) {
-                if (out) out.innerHTML = '<span class="text-success">&#10003; ' + t('ok') + '</span>';
+                if (out) out.innerHTML = '<span class=\"text-success\">&#10003; ' + t('ok') + '</span>';
             } else if (res.status === 403) {
-                if (out) out.innerHTML = '<span class="text-danger">' + t('denied') + '</span>';
+                if (out) out.innerHTML = '<span class=\"text-danger\">' + t('denied') + '</span>';
             } else {
-                if (out) out.innerHTML = '<span class="text-danger">' + t('fail') + ': ' + (body.detail || t('unknown')) + '</span>';
+                if (out) out.innerHTML = '<span class=\"text-danger\">' + t('fail') + ': ' + (body.detail || t('unknown')) + '</span>';
             }
         })
         .catch(function (err) {
-            if (out) out.innerHTML = '<span class="text-danger">' + t('fail') + ': ' + err + '</span>';
+            if (out) out.innerHTML = '<span class=\"text-danger\">' + t('fail') + ': ' + err + '</span>';
         })
         .then(function () {
             if (btn) btn.disabled = false;
             if (label) label.textContent = orig;
         });
+
     return false;
 };
