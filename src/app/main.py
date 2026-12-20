@@ -837,12 +837,12 @@ def users_delete(
 @app.post("/sync")
 def trigger_sync(
     request: Request,
-    user: User = Depends(require_role("management")),
+    user: User = Depends(require_role("admin")),
     csrf_token: str = Form(""),
 ):
     _check_csrf(request, csrf_token)
     """
-    Pull latest DBF → SQLite. Gated to management and above.
+    Pull latest DBF → SQLite. Gated to admin and above.
     Runs the sync script as a subprocess and returns the result.
     """
     python_exe = getattr(sys, '_base_executable', sys.executable)
