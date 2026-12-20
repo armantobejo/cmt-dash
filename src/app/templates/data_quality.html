@@ -28,7 +28,7 @@
                             <span class="badge bg-{{ badge_class(a.type) }} mb-1">{{ _t(anomaly_label(a.type)) }}</span>
                         </a>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         <strong>{{ a.count }}</strong>
                         {% if a.count > 1 %}
                         <span class="text-body-secondary small">{{ _t('rows') }}</span>
@@ -50,13 +50,13 @@
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ _t('Total anomalies') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-export);">{{ anomalies | length }}</span>
+            <span class="stat-value stat-value--sm">{{ anomalies | length }}</span>
         </div>
     </div>
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ _t('Unbalanced vouchers') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-warning);">
+            <span class="stat-value stat-value--sm stat-value--warning">
                 {{ anomalies | selectattr('type', 'equalto', 'unbalanced') | sum(attribute='count') or 0 }}
             </span>
         </div>
@@ -64,7 +64,7 @@
     <div class="col-12 col-md-6 col-lg-3">
         <div class="stat-card h-100">
             <span class="stat-label">{{ _t('Orphan detail rows') }}</span>
-            <span class="stat-value" style="font-size: 1.5rem; color: var(--color-warning);">
+            <span class="stat-value stat-value--sm stat-value--warning">
                 {{ anomalies | selectattr('type', 'equalto', 'orphan') | sum(attribute='count') or 0 }}
             </span>
         </div>

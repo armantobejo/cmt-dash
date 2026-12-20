@@ -15,7 +15,7 @@
 
 {% block content %}
 {# --- Account info header card --- #}
-<div class="row mb-3 align-items-center">
+<div class="row g-3 align-items-center">
     <div class="col">
         <h3 class="mb-0">
             <a href="/ledger" class="text-decoration-none text-body">{{ _t('Chart of Accounts') }}</a>
@@ -73,7 +73,7 @@
         </form>
     </div>
     <div class="table-responsive">
-        <table class="table mb-0">
+        <table class="table table-striped table-hover table-sm align-middle mb-0">
             <thead>
                 <tr>
                     {% macro sort_header(key, label) %}

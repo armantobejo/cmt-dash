@@ -87,7 +87,7 @@ components:
 ## Colors
 
 **Strategy:** Restrained — one purple family carries brand and interaction; five shipment-kind hues are the only decorative color, and they encode data, not mood.
-**Light or dark:** Dark is the default because the tool is used all day on office desktops next to green-terminal exports from the legacy system; light exists for projector/print moments and must never invert surfaces blindly — the light theme re-derives badge colors to keep contrast, it does not reuse dark values.
+**Light or dark:** Dark is the default because the tool is used all day on office desktops next to green-terminal exports from the legacy system; light exists for projector/print moments and must never invert surfaces blindly — the light theme re-derives badge colors to keep contrast, it does not reuse dark values. Light therefore inherits CoreUI's own light values through the `--cui-*` variables rather than a hand-picked palette, and the page background is `surface` itself (CoreUI's `--cui-body-bg`) — see §Decisions Log 2026-12-13.
 Named rules: `primary` carries links, active nav, and focus rings. Shipment-kind colors (`shipment-*`) appear **only** on badges and the trend chart series — never as text or backgrounds elsewhere. Semantic `success/info/warning/danger` are reserved for state, and badge text on tinted backgrounds always uses the `-subtle` background + matching text pair so both themes pass contrast. Muted text derives from white at 60% opacity in dark; never pick arbitrary grays.
 
 ## Typography
@@ -136,3 +136,8 @@ Radius hierarchy: form controls and badges `sm`; cards, stat-cards, inputs `md`;
 | 2026-09-11 | Initial design system created | Extracted from theme.css + CoreUI dark tokens during the 2026-09-11 design review; verified against all eight live pages |
 | 2026-09-11 | Explicit-currency rule for money filter | IDR rows rendered with `$` when the default was relied on (FINDING-001) |
 | 2026-09-11 | tabular-nums global on right-aligned table cells | Money columns must align digit-for-digit across rows and themes |
+| 2026-12-13 | `--color-link` (72% `--color-primary` + 28% white) for link text and the focus ring on dark surfaces; `--color-primary` stays for button/logo fills | `#5856d6` is 2.68:1 on `--color-surface` `#212631` — under AA for text and under 3:1 for the outline. The tint hits 4.67:1 dark / keeps 5.18:1 light, one purple family, no second hue |
+
+| 2026-12-13 | Page background **is** `colors.surface` — no separate page-background token | `surface` (`#212631`) equals CoreUI's own `--cui-body-bg` (`#212631`), and the light body bg is CoreUI's `#fff`, so painting `body` with `--color-surface` is the platform behaviour, not a new value. `docs/design_system.md` previously named a page background that existed in neither `theme.css` nor CoreUI dark (audit Q2); it now lists `surface` and no separate background entry |
+| 2026-12-13 | Light theme inherits CoreUI's light values via `--cui-*`; only badge/`-subtle` pairs are re-derived | Light is for projector/print and pre-dated this sheet as "CoreUI light + re-derived badge colours" (§Colors:90); mapping the surface/text/border tokens to `--cui-body-bg`, `--cui-secondary-bg`, `--cui-tertiary-bg`, `--cui-body-color`, `--cui-secondary-color`, `--cui-tertiary-color`, `--cui-border-color`, `--cui-border-color-translucent` keeps one source of truth instead of a hand-picked palette (audit Q3) |
+>>>>>>> fix/light-theme-decisions

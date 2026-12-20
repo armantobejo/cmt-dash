@@ -34,7 +34,7 @@
         <p class="text-muted-custom mb-0">{{ _t('No manifest rows for this shipment.') }}</p>
         {% else %}
         <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
+            <table class="table table-striped table-hover table-sm align-middle mb-0">
                 <thead>
                     <tr>
                         <th>{{ _t('Number') }}</th>
@@ -183,7 +183,8 @@
                 {% if g.total is not none %}<div class="text-end">{{ g.total }}</div>{% endif %}
               </div>
               {% if g.lines %}
-              <table class="table table-sm mb-0">
+              <div class="table-responsive">
+                  <table class="table table-striped table-hover table-sm align-middle mb-0">
                 <thead><tr>{% for c in cols %}<th class="{{ 'text-end' if c.align=='right' }}">{{ c.label }}</th>{% endfor %}</tr></thead>
                 <tbody>
                   {% for it in g.lines %}
@@ -201,7 +202,8 @@
                   </tr>
                   {% endfor %}
                 </tbody>
-              </table>
+                  </table>
+              </div>
               {% endif %}
             </div>
             {% endfor %}
