@@ -22,7 +22,7 @@
 </div>
 
 @if(count($detail['rows']) > 0)
-<div class="card border-0">
+<div class="card">
     <div class="table-responsive">
         <table class="table table-striped table-hover table-sm align-middle mb-0">
             <thead>
@@ -113,7 +113,7 @@
     </div>
 </div>
 @else
-<div class="card border-0 py-5 text-center">
+<div class="card py-5 text-center">
     <i class="bi bi-check-circle text-success fs-1 d-block mb-2"></i>
     <h5 class="mb-1">{{ $t('No rows found') }}</h5>
     <p class="text-body-secondary mb-0">{{ $t('This anomaly type has no matching records.') }}</p>
